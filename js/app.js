@@ -13,8 +13,23 @@
   /* ---------- Saved state (this device only) ---------- */
   const KEY = "climb27";
   const blank = () => ({ ticks: {}, lines: {}, cal: [], ms: {}, people: [], backupOn: false, name: "", scene: "auto" });
+  const CAL_TYPES = { exam: "Exam days (plan pauses)", light: "Light days (plan pauses)", term: "Term dates (label only)", holiday: "Holiday (label only)", event: "Event (label only)" };
+  const SCENES = ["auto", "dawn", "day", "dusk", "night"];
+  const isDate = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v));
+  // Saved data and backup files are untrusted input: keep only well-formed values.
+  function tidy(data) {
+    const o = Object.assign(blank(), data);
+    for (const k of ["ticks", "lines", "ms"]) if (!o[k] || typeof o[k] !== "object") o[k] = {};
+    if (!SCENES.includes(o.scene)) o.scene = "auto";
+    o.name = typeof o.name === "string" ? o.name.slice(0, 30) : "";
+    o.backupOn = o.backupOn === true;
+    o.cal = (Array.isArray(o.cal) ? o.cal : []).filter((e) => e && isDate(e.from) && isDate(e.to) &&
+      Object.prototype.hasOwnProperty.call(CAL_TYPES, e.type) && typeof e.label === "string" && typeof e.id === "string");
+    o.people = (Array.isArray(o.people) ? o.people : []).filter((x) => x && typeof x.id === "string" && typeof x.name === "string" && isDate(x.date));
+    return o;
+  }
   let store = blank();
-  try { Object.assign(store, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) { /* unreadable save: start clean */ }
+  try { store = tidy(JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) { /* unreadable save: start clean */ }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { alert("Could not save on this device. Storage may be full or blocked."); } };
 
   let Y, stats;
@@ -25,7 +40,8 @@
   function clock() {
     const d = new Date();
     const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-    const date = qs.get("date") || local, hour = qs.has("hour") ? +qs.get("hour") : d.getHours();
+    const date = isDate(qs.get("date")) ? qs.get("date") : local;
+    const h = Number(qs.get("hour")), hour = qs.has("hour") && h >= 0 && h <= 23 ? Math.floor(h) : d.getHours();
     const first = P.year + "-01-01", last = P.year + "-12-31";
     return {
       date, hour, time: d.toTimeString().slice(0, 5),
@@ -193,7 +209,7 @@
       pills.push(`<span class="pill">⛰️ ${fmt(s.alt)} m <span class="muted">of ${fmt(P.summitMetres)}</span></span>`);
     }
     pills.push(`<span class="pill">${pd.done} of ${pd.total} done</span>`);
-    if (isHome) pills.push(`<button class="pill" data-act="scene" title="Change the scene">Scene: ${store.scene}</button>`);
+    if (isHome) pills.push(`<button class="pill" data-act="scene" title="Change the scene">Scene: ${esc(store.scene)}</button>`);
     else pills.push(`<a class="pill" href="#/">Back to today</a>`);
 
     let top, h1, sub;
@@ -306,7 +322,6 @@
   }
 
   /* ---------- Year ---------- */
-  const CAL_TYPES = { exam: "Exam days (plan pauses)", light: "Light days (plan pauses)", term: "Term dates (label only)", holiday: "Holiday (label only)", event: "Event (label only)" };
   function renderYear() {
     const now = clock();
     const months = S.MONTHS.map((name, m) => {
@@ -320,7 +335,7 @@
       return `<div class="month"><h3>${name}</h3><div class="grid7">${["M", "T", "W", "T", "F", "S", "S"].map((w) => `<span class="wd">${w}</span>`).join("")}${"<span></span>".repeat(lead)}${cells}</div></div>`;
     }).join("");
     const entries = store.cal.slice().sort((a, b) => a.from.localeCompare(b.from)).map((e) =>
-      `<li><span><b>${esc(e.label)}</b><br><span class="small muted">${e.from === e.to ? e.from : e.from + " to " + e.to}, ${CAL_TYPES[e.type].toLowerCase()}</span></span><button data-act="del" data-id="${esc(e.id)}">Remove</button></li>`).join("");
+      `<li><span><b>${esc(e.label)}</b><br><span class="small muted">${esc(e.from === e.to ? e.from : e.from + " to " + e.to)}, ${CAL_TYPES[e.type].toLowerCase()}</span></span><button data-act="del" data-id="${esc(e.id)}">Remove</button></li>`).join("");
     view.innerHTML = `<div class="page">
 <header><h1>The year</h1><p class="lede">${stats.daysFull} of ${Y.total} days fully ticked. Tap any day to open its page.</p></header>
 <section class="glass block"><div class="months">${months}</div>
@@ -361,7 +376,7 @@
   <form class="form" id="personform">
     <label class="wide">Name<input type="text" name="name" placeholder="Arjun" required maxlength="40" autocapitalize="words"></label>
     <label>Where you met<input type="text" name="where" placeholder="GDG meetup" maxlength="60"></label>
-    <label>When<input type="date" name="date" value="${today}" required></label>
+    <label>When<input type="date" name="date" value="${esc(today)}" required></label>
     <label class="wide">Who are they to you?<select name="kind">${Object.entries(KINDS).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select></label>
     <label class="wide">One thing they said<input type="text" name="note" placeholder="Building a robotics project, wants testers" maxlength="140"></label>
     <div class="wide btn-row"><button class="btn primary" type="submit">Add person</button></div>
@@ -396,7 +411,7 @@
     else if (tab === "plan") renderPlan();
     else if (tab === "tracks") renderTracks();
     else if (tab === "library") renderLibrary();
-    else renderDay(parts[0] === "day" && Y.byDate[parts[1]] ? parts[1] : null);
+    else renderDay(parts[0] === "day" && isDate(parts[1]) && Y.byDate[parts[1]] ? parts[1] : null);
     updateScene(animate);
   }
   const refresh = () => { rebuild(); render(false); };
@@ -420,8 +435,7 @@
         const data = JSON.parse(txt);
         if (!data || typeof data.ticks !== "object") throw new Error("not a backup");
         if (!confirm("Replace everything saved on this device with this backup?")) return;
-        store = Object.assign(blank(), data);
-        if (!Array.isArray(store.people)) store.people = [];
+        store = tidy(data);
         save(); refresh();
       }).catch(() => alert("That file is not a backup from this site."));
     }
@@ -446,8 +460,7 @@
       if (!had) store.cal.push({ id, label: "Light day", type: "light", from: b.dataset.date, to: b.dataset.date });
       save(); refresh();
     } else if (act === "scene") {
-      const order = ["auto", "dawn", "day", "dusk", "night"];
-      store.scene = order[(order.indexOf(store.scene) + 1) % order.length];
+      store.scene = SCENES[(SCENES.indexOf(store.scene) + 1) % SCENES.length];
       save(); updateScene(false); liveDay();
     } else if (act === "del") {
       store.cal = store.cal.filter((x) => x.id !== b.dataset.id); save(); refresh();
