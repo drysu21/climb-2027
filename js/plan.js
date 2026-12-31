@@ -74,7 +74,7 @@
       about: "Get paid by a stranger, even once. It changes what you believe is possible more than any book will.",
       milestones: [
         ["money", "First rupee earned online from someone you don't know"],
-        ["money", "Two products live (prompt pack and Notion template)"],
+        ["money", "Two products live (prompt pack and planner template kit)"],
         ["career", "NeetCode 150: Arrays and Hashing through Binary Search, about 28 problems"],
         ["career", "30-company internship list; first 20 applications or messages sent"],
         ["career", "Four tech events attended"],
@@ -82,6 +82,7 @@
         ["mkt", "Organic plan and your six-step story playbook written down"],
         ["mind", "Pisces-season birthday review written"],
         ["social", "Joined one club or community and went at least three times"],
+        ["money", "First sale of the planner template kit"], // new milestones go last: saved ticks are stored by position
       ] },
     { id: "c2", name: "Camp 2", theme: "Ship and apply", from: "2027-04-01", to: "2027-06-30",
       about: "Two real products go live: the anti-scrolling app and ProofReel. Applications go out every fortnight.",
@@ -1238,7 +1239,7 @@
   const LADDER = [
     { n: 17, idea: "AI prompt packs", when: "January", how: "First product. Fast to make, and ProofReel already taught you what creators need." },
     { n: 1, idea: "Digital products", when: "All year", how: "The umbrella. Every sprint ends with something a stranger can buy." },
-    { n: 9, idea: "Notion templates", when: "February", how: "Second product, built from the system you use to run this climb." },
+    { n: 9, idea: "Notion templates", when: "February", how: "Second product: this planner, packaged as a template kit anyone can use. A Notion version can follow if buyers ask for one." },
     { n: 2, idea: "YouTube channel", when: "Weekly, all year", how: "One video a week. Slow to pay, but it sells everything else." },
     { n: 10, idea: "Mobile apps", when: "February to April", how: "Ship the anti-scrolling app to the Play Store and test one way to charge." },
     { n: 11, idea: "Micro SaaS", when: "April to June", how: "ProofReel: payments, a landing page, ten real users." },
@@ -1275,18 +1276,18 @@
       ["Prompt pack: price it and list it", "Set a launch price you would pay yourself as a student creator. Publish the listing. Test the checkout end to end with a 100 percent coupon."],
       ["Prompt pack: tell 20 people", "Message 20 people who fit the buyer paragraph, one at a time, no copy-paste. Ask for feedback first and a sale second."],
       ["Prompt pack: three launch posts", "Post three times this week, each showing one prompt working (before and after). Link in bio."],
-      ["Prompt pack: review the launch", "Count views, clicks and sales. Write what you would change. Sale or no sale, the rep is done. Next up: a Notion template."],
+      ["Prompt pack: review the launch", "Count views, clicks and sales. Write what you would change. Sale or no sale, the rep is done. Next up: selling your planner as a template kit."],
     ] },
-    { name: "Notion template", idea: 9, n: 9, blurb: "Turn the system you use to run this climb into a template: choose, build, document, list, launch, review.", steps: [
-      ["Notion template: choose the system and the buyer", "Pick one system you actually run in Notion: this year's tracker, a content calendar or a project board. Write who would buy it and what mess it replaces. Look at five paid templates in the same category; note the price and what is missing."],
-      ["Notion template: build the databases", "Build the two or three databases the system needs, with only the properties you use every week. Name everything in plain words. Link them with relations."],
-      ["Notion template: views and dashboard", "Add the views a buyer opens daily: today, this week, a board by status. Put them on one dashboard page. Check it on your phone; most buyers will."],
-      ["Notion template: fill it with sample data", "Add realistic sample entries so the template looks alive in screenshots. Remove everything personal. Add a one-line note on how to clear the samples."],
-      ["Notion template: write the guide", "Add a 'Start here' page: what it is for, setup in five steps, how to use it each day. Record a two-minute walkthrough with your screen and your voice."],
-      ["Notion template: test it on two people", "Send the duplicate link to two friends and watch them set it up without help. Write down every place they got stuck, then fix those places."],
-      ["Notion template: listing and price", "Write the sales page: the mess, the system, three screenshots, the walkthrough, the price. Make a smaller free version to share in exchange for an email address. Test the checkout and the delivery link."],
-      ["Notion template: launch", "Three posts showing the template in use and one newsletter mention. Send the free version to ten people who run something similar. Read the creator rules of Notion's own template marketplace and submit it there if you qualify."],
-      ["Notion template: review", "Views, sign-ups for the free version, sales. Write what you would change. Two products are live now; add both to the money ledger."],
+    { name: "Planner template kit", idea: 9, n: 9, blurb: "Sell this planner as a template kit: study sellers, package a generic version, test it, sales page, store, first sale.", steps: [
+      ["Planner kit: study two template sellers", "Find two people who sell planners or templates well. For each, write down the price, what is included, the first line of the sales page, what buyers praise and complain about in reviews, and how they bring people in. Note one thing to learn from each and one gap you could fill. Learn from them; copy nothing."],
+      ["Planner kit: choose the buyer and what is inside", "Write one line on who it is for, for example a student with a big yearly goal. Then list what the kit includes and what it leaves out. A small kit that works on day one beats a big one that needs explaining."],
+      ["Planner kit: package a generic version", "Work on a copy, never on your own planner. Take out everything personal: name, goals, college, people, notes and numbers. Leave clear places for the buyer's own goals and dates, then search the files for your name to be sure."],
+      ["Planner kit: add an example plan", "Fill in one made-up example so the kit looks alive in screenshots and a buyer can see how it works. Add a one-line note on how to clear it."],
+      ["Planner kit: write the guide", "One 'Start here' page: what it is for, setup in five steps, how to use it each day, how to back it up. Record a two-minute walkthrough with your screen and your voice."],
+      ["Planner kit: test it on two people", "Give the kit to two friends and watch them set it up without help, one of them on a phone. Write down every place they get stuck, then fix those places."],
+      ["Planner kit: write the sales page", "The mess it fixes, who it is for, three screenshots, the walkthrough, what is included, what buyers may do with it, and the price. Say how long you have really used it. No invented reviews and no fake countdowns."],
+      ["Planner kit: pick the store and list it", "Start from the store you chose in January and check that it suits this kit: file type and size, fees, updates for past buyers, payouts to your bank. Publish the listing, then test the checkout and the download yourself."],
+      ["Planner kit: go for the first sale", "Send the link to ten people who are planning a big year, one at a time, and ask what would stop them buying. Fix the most common answer on the page. A sale is not in your hands; the ten messages are. Log any sale in the money ledger and the money jar."],
     ] },
     { name: "Anti-scrolling app release", idea: 10, n: 20, blurb: "Get the Android app onto the Play Store: store listing, testing track, privacy policy, release, first reviews, one pricing test.", steps: [
       ["App release: audit your own app", "Install the app fresh on a phone that has never had it. Go from first open to the first blocked scroll. List every bug, every confusing screen and every place you had to explain something to yourself. Mark what must be fixed before strangers see it."],
@@ -1476,10 +1477,19 @@
     "Idea source this quarter: teaching. Each video is one lesson a viewer could follow; these feed the mini-course.",
     "Idea source this quarter: results. Real numbers, what worked, what failed, what you would do differently.",
   ];
+  // Four weeks of short reels about the planner, starting the week its kit goes on sale (17 February).
+  const REELS = { from: 7, to: 10, about: [
+    "what the planner is and why you built it", "one feature a day, shown in use", "what you got wrong and changed", "questions people asked, answered on screen"] };
   function buildYoutube() {
     const u = [];
     for (let v = 1; v <= 52; v++) {
       const f = YT_FOCUS[(v - 1) % YT_FOCUS.length];
+      if (v >= REELS.from && v <= REELS.to) {
+        const w = v - REELS.from + 1;
+        u.push({ track: "youtube", t: `Video ${v}: planner reels, week ${w}, record`, d: `This week's video is a set of short daily-update reels for Cold channel: the day number, what you did, and the planner on screen. Theme: ${REELS.about[w - 1]}. Record at least three in one sitting; one a day is the stretch.`, res: null });
+        u.push({ track: "youtube", t: `Video ${v}: planner reels, week ${w}, post`, d: "Edit them, then post one a day on Cold channel until they run out. Hide names, notes and anything private on screen. Mention the kit once, with the link in your bio. Write down which reel held people longest.", res: null });
+        continue;
+      }
       u.push({ track: "youtube", t: `Video ${v}: script and record`, d: `${YT_IDEAS[Math.floor((v - 1) / 13)]} Outline three beats and record. This week's focus: ${f}`, res: null });
       u.push({ track: "youtube", t: `Video ${v}: edit, publish, share`, d: "Edit, write the title and description, publish. Share one clip somewhere your audience already is. A long video or three shorts both count.", res: null });
     }
@@ -1496,7 +1506,7 @@
   ];
   const BLOG_TOPICS = [
     "how you tested 25 prompts before selling them",
-    "the Notion system you use to run a 365-day plan",
+    "the planner you use to run a 365-day plan",
     "what it takes to get a first Android app through Play's closed test",
     "building an anti-scrolling app, and what worked on you",
     "what one AI-written script really costs to produce",
