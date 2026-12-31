@@ -1,4 +1,4 @@
-/* The living parts: sky, mood, quick logs, focus trees, money jar, goal peaks.
+/* The living parts: sky, mood, quick logs, focus trees, money jar, goal peaks, quick capture, Sunday reset.
    Pure functions only (no page access), so test/check.js can run them in Node. app.js does the wiring. */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
@@ -22,7 +22,7 @@
   };
   const JAR_STEPS = [1000, 5000, 10000, 25000, 50000, 100000]; // 5,000 and 10,000 match the camp milestones
 
-  const blank = () => ({ moods: {}, logs: {}, focus: {}, timer: null, jar: { goal: JAR_STEPS[0], adds: [] } });
+  const blank = () => ({ moods: {}, logs: {}, focus: {}, timer: null, jar: { goal: JAR_STEPS[0], adds: [] }, thoughts: [], moves: {} });
   const dated = (o, keep) => {
     const out = {};
     if (o && typeof o === "object") Object.keys(o).forEach((k) => { if (isDate(k)) { const v = keep(o[k]); if (v != null) out[k] = v; } });
@@ -50,6 +50,14 @@
         .filter((a) => a && typeof a.id === "string" && isDate(a.date) && num(a.amt, 1, 1e8))
         .map((a) => ({ id: a.id, date: a.date, amt: a.amt, note: typeof a.note === "string" ? a.note.slice(0, 60) : "" }));
     }
+    // Thoughts that were let go, or done without ever getting a day, are cleared here on the next load.
+    if (Array.isArray(d.thoughts)) o.thoughts = d.thoughts
+      .filter((x) => x && /^[\w-]{1,40}$/.test(x.id) && typeof x.text === "string" && x.text.trim() && isDate(x.date) && !x.gone && !(x.done && !x.to))
+      .map((x) => ({ id: x.id, text: x.text.slice(0, 200), date: x.date, to: isDate(x.to) ? x.to : "", done: x.done === true }));
+    if (d.moves && typeof d.moves === "object") Object.keys(d.moves).forEach((k) => {
+      const m = d.moves[k];
+      if (/^[a-zA-Z]+:[mw]?\d+$/.test(k) && m && isDate(m.from) && isDate(m.at) && (m.to === "" || isDate(m.to))) o.moves[k] = { from: m.from, to: m.to, at: m.at };
+    });
     return o;
   }
 
@@ -69,6 +77,25 @@
     for (let i = 0; i < 10 && v.length < 5; i++) { const m = moods[new Date(end - i * 86400000).toISOString().slice(0, 10)]; if (m) v.push(m); }
     return v.filter((m) => m <= 2).length >= 3;
   }
+
+  /* ---------- Quick capture and Sunday reset ---------- */
+  // thoughts: { id, text, date, to, done }. `to` is the day it was given; a day that passed undone brings it back to the inbox.
+  const inbox = (thoughts, today) => thoughts.filter((x) => !x.done && !x.gone && (!x.to || x.to < today));
+  // moves: task id -> { from, to, at }. from = the task's own day, to = its new day ("" = let go), at = the Sunday it was decided.
+  // A calendar change can slide a task to another day; `from` no longer matches then and the old decision is ignored.
+  const moveOf = (moves, id, from) => (moves[id] && moves[id].from === from ? moves[id] : null);
+  // Unticked work from the seven days before a Sunday. Tasks tied to a date (gym, reviews) come round again, so only queued ones wait.
+  function resetRows(days, moves, ticks, sunday) {
+    const start = new Date(Date.parse(sunday) - 7 * 86400000).toISOString().slice(0, 10), rows = [];
+    days.forEach((d) => { if (d.date < sunday) d.tasks.forEach((t) => {
+      if (isDate(t.id.slice(0, 10)) || ticks[t.id]) return;
+      const m = moveOf(moves, t.id, d.date), decided = !!m && m.at === sunday, due = m ? m.to : d.date;
+      if (decided || (due >= start && due < sunday)) rows.push({ t, from: d.date, decided, to: decided ? m.to : "" });
+    }); });
+    return rows;
+  }
+  const movedTo = (days, moves, date) => days.flatMap((d) => d.tasks.filter((t) => { const m = moveOf(moves, t.id, d.date); return m && m.to === date; }).map((t) => ({ t, from: d.date })));
+
   const jarTotal = (jar) => jar.adds.reduce((n, a) => n + a.amt, 0);
   const nextGoal = (total) => JAR_STEPS.find((g) => g > total) || Math.ceil((total + 1) / 100000) * 100000;
   function focusTotals(focus) {
@@ -133,6 +160,6 @@
   ];
   const peakAt = (p, f) => ({ x: p.foot[0] + (p.top[0] - p.foot[0]) * f, y: p.foot[1] + (p.top[1] - p.foot[1]) * f });
 
-  return { blank, tidy, isDate, inr, hm, MOODS, MOOD_ICON, LOGS, bump, weekAvg, heavySpell, jarTotal, nextGoal, focusTotals, JAR_STEPS,
+  return { blank, tidy, isDate, inr, hm, MOODS, MOOD_ICON, LOGS, bump, weekAvg, heavySpell, jarTotal, nextGoal, focusTotals, JAR_STEPS, inbox, moveOf, resetRows, movedTo,
     SCENE_MIN, phase, mix, ink, orb, TREE, grow, COINS, coinsFor, PEAKS, peakAt, clamp };
 });

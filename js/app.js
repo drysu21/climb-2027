@@ -206,7 +206,7 @@
     const name = r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.t)}</a>` : `<b>${esc(r.t)}</b>`;
     return `<span class="res">${r.k}: ${name}, ${esc(r.by)}</span>`;
   };
-  function card(t, date) {
+  function card(t, date, note) {
     const g = goalOf(t.track), tr = P.TRACKS[t.track];
     if (t.input) {
       const v = store.lines[t.id] || "";
@@ -218,9 +218,80 @@
       : t.track === "moneyReview" ? `<span class="res"><a href="#/tracks">Open the money jar</a></span>` : "";
     return `<label class="card g-${g}${t.secondary ? " secondary" : ""}"><span class="ico">${ICON[t.track]}</span><span class="tag">${tr.short}${t.secondary ? ", secondary" : ""}</span>
       <input type="checkbox" data-tick="${esc(t.id)}"${store.ticks[t.id] ? " checked" : ""}>
-      <span class="title">${esc(t.t)}</span><span class="detail">${esc(t.d)}</span>${resLine(t.res)}${people}</label>`;
+      <span class="title">${esc(t.t)}</span><span class="detail">${esc(t.d)}</span>${resLine(t.res)}${people}${note ? `<span class="res"><b>${note}</b></span>` : ""}</label>`;
   }
   const dateLabel = (d) => `${d.dayName} ${d.dom} ${d.monthName}`;
+  const isoLabel = (iso) => (Y.byDate[iso] ? dateLabel(Y.byDate[iso]) : iso);
+  const some = (n, one) => `${n} ${one}${n === 1 ? "" : "s"}`;
+
+  /* ---------- Quick capture and Sunday reset ---------- */
+  let touched = new Set(); // thoughts sorted since the page was drawn: they stay listed so a slip can be changed
+  const captureHtml = (d) => `<div class="capture"><form id="capture"><input type="text" name="text" placeholder="Catch a thought, sort it later" aria-label="Catch a thought" maxlength="200" enterkeyhint="done" autocomplete="off"><button class="btn" type="submit">Keep</button></form>
+    <p class="small muted" id="capmsg" role="status"></p>${thoughtsHtml(d)}</div>`;
+  const canReset = (d) => { const now = clock(); return !!d && d.dow === 0 && !now.before && d.date <= now.key; };
+  // One row for a task or a thought: tick it, let it go, or give it a day.
+  function sortRow(kind, id, text, small, to, gone, done) {
+    const days = Y.days.slice(Y.byDate[clock().key].n - 1).slice(0, 8), listed = days.some((x) => x.date === to);
+    return `<li${listed || gone ? ' class="set"' : ""}><label><input type="checkbox" data-${kind === "task" ? "tick" : "th"}="${esc(id)}"${done ? " checked" : ""}><span><b>${esc(text)}</b><span class="small muted">${small}</span></span></label>
+      <span class="choose"><button type="button" class="btn pick" data-act="letgo" data-kind="${kind}" data-id="${esc(id)}" aria-pressed="${!!gone}">Let go</button><select data-pick="${kind}" data-id="${esc(id)}" aria-label="Pick a day for: ${esc(text)}"><option value="" disabled${listed ? "" : " selected"}>Pick a day</option>${days.map((x, i) =>
+        `<option value="${x.date}"${x.date === to ? " selected" : ""}>${i ? `${x.dayName} ${x.dom}` : clock().before ? "Day 1" : "Today"}${x.paused ? " (light day)" : ""}</option>`).join("")}</select></span></li>`;
+  }
+  function thoughtRows() {
+    const today = clock().key, open = L.inbox(store.thoughts, today);
+    return store.thoughts.filter((x) => open.includes(x) || touched.has(x.id)).map((x) =>
+      sortRow("thought", x.id, x.text, x.to && x.to < today ? `Was planned for ${isoLabel(x.to)}` : `Caught on ${isoLabel(x.date)}`, x.to, x.gone, x.done)).join("");
+  }
+  function thoughtsHtml(d) { // on a Sunday the reset lists them instead
+    const n = L.inbox(store.thoughts, clock().key).length, rows = canReset(d) ? "" : thoughtRows();
+    return `<div id="thoughts">${rows ? `<details class="more"><summary>${n ? some(n, "thought") + " to sort" : "All thoughts sorted"}</summary><ul class="entries sort">${rows}</ul></details>` : ""}</div>`;
+  }
+  const openRows = (d) => L.resetRows(Y.days, store.moves, store.ticks, d.date).filter((r) => !r.decided);
+  function resetNote(d) {
+    if (!canReset(d)) return `<div id="resetnote"></div>`;
+    const n = openRows(d).length, k = L.inbox(store.thoughts, clock().key).length;
+    return `<p class="note" id="resetnote"><b>Sunday reset.</b> ${n || k ? `${[n && some(n, "unfinished task"), k && some(k, "thought")].filter(Boolean).join(" and ")} to sort. <button type="button" class="textlink" data-act="goto" data-id="reset">Go to the reset</button>` : "Nothing left to sort. The new week starts clear."}</p>`;
+  }
+  function resetHtml(d) {
+    if (!canReset(d)) return `<div id="reset"></div>`;
+    const week = Y.days.slice(Math.max(0, d.n - 8), d.n - 1), sum = (k) => week.reduce((n, x) => n + stats.perDay[x.date][k], 0);
+    const lines = week.map((x) => [x, (store.lines[x.date + ":line"] || "").trim()]).filter((x) => x[1]);
+    const rows = L.resetRows(Y.days, store.moves, store.ticks, d.date), left = rows.filter((r) => !r.decided).length, th = thoughtRows();
+    return `<section class="extras" id="reset"><h3>Sunday reset</h3><p class="small muted">Look back, then start the week light. Optional: skip it and nothing is owed.</p>
+      <p class="rweek"><b>${sum("done")}</b> of ${sum("total")} boxes ticked in the week to Saturday, about ${fmt(sum("done") * stats.perTick)} m of climbing.</p>
+      ${lines.length ? `<details class="more"><summary>Read back your evening reviews</summary><ul class="entries">${lines.map(([x, v]) => `<li><span><b>${x.dayName}</b><br>${esc(v)}</span></li>`).join("")}</ul></details>` : ""}
+      <h4>Unfinished work</h4>
+      ${rows.length ? `<p class="small muted">Did it but forgot the box? Tick it. Otherwise let it go or give it a day. Gym, speaking and reviews are not listed, because they come round again by themselves.</p>
+      ${left > 1 ? `<div class="btn-row"><button type="button" class="btn" data-act="letrest">Let ${left === rows.length ? "all" : "the other"} ${left} go</button></div>` : ""}
+      <ul class="entries sort">${rows.map((r) => sortRow("task", r.t.id, r.t.t, `${P.TRACKS[r.t.track].short}, ${isoLabel(r.from)}${r.to ? `, moved to ${isoLabel(r.to)}` : ""}`, r.to, r.decided && !r.to)).join("")}</ul>` : `<p class="small muted">Nothing left over from this week.</p>`}
+      <h4>Thoughts you caught</h4>
+      ${th ? `<ul class="entries sort">${th}</ul>` : `<p class="small muted">None waiting. Use the box at the top whenever something pops up.</p>`}</section>`;
+  }
+  function moveNote(t, d) {
+    const m = L.moveOf(store.moves, t.id, d.date);
+    return !m ? "" : m.to ? `Moved to ${isoLabel(m.to)}` : "Let go. It still counts if you do it.";
+  }
+  function alsoHtml(d) { // tasks and thoughts that were given this day
+    const cards = L.movedTo(Y.days, store.moves, d.date).map((r) => card(r.t, d.date, `Moved from ${isoLabel(r.from)}`)).concat(
+      store.thoughts.filter((x) => x.to === d.date && !x.gone).map((x) => `<label class="card g-mind"><span class="ico">💭</span><span class="tag">Your thought</span>
+        <input type="checkbox" data-th="${esc(x.id)}"${x.done ? " checked" : ""}><span class="title">${esc(x.text)}</span></label>`));
+    return `<div id="also">${cards.length ? `<h3>Also on this day</h3><div class="cards">${cards.join("")}</div>` : ""}</div>`;
+  }
+  function drawSort(focus) { // redraws only the lists, so the capture box keeps the keyboard open
+    const d = $("#hero") ? Y.byDate[view.dataset.day] : null, was = $("#thoughts details"), open = was && was.open;
+    [["#thoughts", thoughtsHtml], ["#resetnote", resetNote], ["#also", alsoHtml], ["#reset", resetHtml]].forEach(([s, f]) => { const el = $(s); if (el) el.outerHTML = f(d); });
+    if (open && $("#thoughts details")) $("#thoughts details").open = true;
+    if (focus && $(focus)) $(focus).focus({ preventScroll: true });
+  }
+  function decide(kind, id, to) { // to = a date, or "" for let go
+    if (kind === "thought") {
+      const x = store.thoughts.find((q) => q.id === id);
+      if (!x) return;
+      x.to = to; x.gone = !to; touched.add(id);
+    } else {
+      const own = Y.days.find((d) => d.tasks.some((t) => t.id === id));
+      if (own) store.moves[id] = { from: own.date, to, at: view.dataset.day };
+    }
+  }
 
   /* ---------- Mood, quick logs and focus trees (drawn under the daily cards) ---------- */
   const LOG_ICON = { water: "💧", sleep: "😴", pages: "📖", walk: "🚶" };
@@ -337,14 +408,18 @@
 <section class="hero" id="hero">${heroHtml(d, isHome)}</section>
 <section class="sheet glass">
   <div class="sheet-head"><h2>${isHome && !now.before ? "Today's climb" : "Day " + d.n}</h2><span class="count" id="count"></span></div>
+  ${captureHtml(d)}
   <div class="focus"><span class="glyph">${d.glyph}</span><span class="what">${d.planet} day: ${d.paused ? "college comes first" : focusName.toLowerCase()}</span><span class="why">${esc(d.why)}</span></div>
   ${notes.join("")}
-  <div class="cards">${d.tasks.map((t) => card(t, d.date)).join("")}</div>
+  ${resetNote(d)}
+  <div class="cards">${d.tasks.map((t) => card(t, d.date, moveNote(t, d))).join("")}</div>
+  ${alsoHtml(d)}
   <div class="btn-row">
     ${ownLight ? `<button class="btn" data-act="light" data-date="${d.date}">Make this a normal day again</button>`
       : d.paused ? "" : `<button class="btn" data-act="light" data-date="${d.date}">Make this a light day</button>`}
   </div>
   ${d.paused ? "" : `<p class="small muted" style="margin:10px 4px 0">Tired, ill or busy? A light day keeps only gym, a short speaking rep and the evening review. Everything else slides to the next normal day, with no penalty.</p>`}
+  ${resetHtml(d)}
   <section class="extras"><h3>Quick log</h3><p class="small muted">Tap to add. Optional, and separate from your ticks.</p>
     <div class="logs">${Object.keys(L.LOGS).map((k) => logHtml(d.date, k)).join("")}</div></section>
   ${isHome ? focusHtml() : (store.focus[d.date] || []).length ? `<p class="note"><b>${L.hm(store.focus[d.date].reduce((a, b) => a + b, 0))} of focus</b> on this day.</p>` : ""}
@@ -515,7 +590,7 @@
 
   /* ---------- Router ---------- */
   function render(animate) {
-    compute();
+    compute(); touched = new Set();
     const parts = location.hash.replace(/^#\/?/, "").split("/");
     const tab = ["year", "people", "plan", "tracks", "library"].includes(parts[0]) ? parts[0] : "day";
     document.querySelectorAll(".menu a").forEach((a) => {
@@ -527,6 +602,7 @@
     else if (tab === "tracks") renderTracks();
     else if (tab === "library") renderLibrary();
     else renderDay(parts[0] === "day" && isDate(parts[1]) && Y.byDate[parts[1]] ? parts[1] : null);
+    if (tab !== "day") $(".page > header").insertAdjacentHTML("afterend", captureHtml(null));
     updateScene(animate);
   }
   const refresh = () => { rebuild(); render(false); };
@@ -537,6 +613,12 @@
     if (t.dataset.tick) {
       if (t.checked) store.ticks[t.dataset.tick] = 1; else delete store.ticks[t.dataset.tick];
       save(); compute(); liveDay(); updateScene(true);
+      if ($("#resetnote")) $("#resetnote").outerHTML = resetNote(Y.byDate[view.dataset.day]);
+    } else if (t.dataset.th) {
+      const x = store.thoughts.find((q) => q.id === t.dataset.th);
+      if (x) { x.done = t.checked; touched.add(x.id); save(); }
+    } else if (t.dataset.pick) {
+      decide(t.dataset.pick, t.dataset.id, t.value); save(); drawSort(`select[data-id="${t.dataset.id}"]`);
     } else if (t.dataset.ms) {
       if (t.checked) store.ms[t.dataset.ms] = 1; else delete store.ms[t.dataset.ms];
       save(); renderPlan();
@@ -595,6 +677,10 @@
       const t = store.timer, min = t ? Math.floor((Date.now() - t.at) / 60000) : 0;
       if (t && min >= 5) plant(t, Math.min(min, t.min)); else focusMsg = "Under five minutes, so nothing was planted. Start again when you are ready.";
       store.timer = null; save(); drawFocus();
+    } else if (act === "letgo") {
+      decide(b.dataset.kind, b.dataset.id, ""); save(); drawSort(`[data-act="letgo"][data-id="${b.dataset.id}"]`);
+    } else if (act === "letrest") {
+      openRows(Y.byDate[view.dataset.day]).forEach((r) => decide("task", r.t.id, "")); save(); drawSort();
     } else if (act === "goto") {
       $("#" + b.dataset.id).scrollIntoView({ behavior: calm() ? "auto" : "smooth" });
     } else if (act === "nextjar") {
@@ -617,6 +703,15 @@
     }
   });
   view.addEventListener("submit", (e) => {
+    if (e.target.id === "capture") {
+      e.preventDefault();
+      const text = e.target.elements.text.value.trim();
+      if (!text) return;
+      store.thoughts.push({ id: "t" + Date.now(), text, date: clock().date, to: "", done: false });
+      save(); e.target.reset(); drawSort();
+      $("#capmsg").textContent = "Kept. Sort it any time, or on Sunday.";
+      return;
+    }
     if (e.target.id === "personform") {
       e.preventDefault();
       const f = new FormData(e.target), name = String(f.get("name")).trim();
