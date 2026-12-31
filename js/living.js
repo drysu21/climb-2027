@@ -7,6 +7,7 @@
   "use strict";
   const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
   const isDate = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v));
+  const isId = (v) => typeof v === "string" && /^[\w-]{1,40}$/.test(v);
   const num = (v, lo, hi) => typeof v === "number" && isFinite(v) && v >= lo && v <= hi;
   const inr = (n) => "₹" + Math.round(n).toLocaleString("en-IN");
 
@@ -52,8 +53,8 @@
     }
     // Thoughts that were let go, or done without ever getting a day, are cleared here on the next load.
     if (Array.isArray(d.thoughts)) o.thoughts = d.thoughts
-      .filter((x) => x && /^[\w-]{1,40}$/.test(x.id) && typeof x.text === "string" && x.text.trim() && isDate(x.date) && !x.gone && !(x.done && !x.to))
-      .map((x) => ({ id: x.id, text: x.text.slice(0, 200), date: x.date, to: isDate(x.to) ? x.to : "", done: x.done === true }));
+      .filter((x) => x && isId(x.id) && typeof x.text === "string" && x.text.trim() && isDate(x.date) && !x.gone && !(x.done && !x.to))
+      .map((x) => Object.assign({ id: x.id, text: x.text.slice(0, 200), date: x.date, to: isDate(x.to) ? x.to : "", done: x.done === true }, isId(x.step) ? { step: x.step } : {})); // step: the project step it came from
     if (d.moves && typeof d.moves === "object") Object.keys(d.moves).forEach((k) => {
       const m = d.moves[k];
       if (/^[a-zA-Z]+:[mw]?\d+$/.test(k) && m && isDate(m.from) && isDate(m.at) && (m.to === "" || isDate(m.to))) o.moves[k] = { from: m.from, to: m.to, at: m.at };

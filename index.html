@@ -14,19 +14,15 @@
 </head>
 <body data-scene="day">
   <div class="scene" id="scene" aria-hidden="true"></div>
-  <nav class="menu" aria-label="Sections">
-    <div class="brand"><b>2027</b><span>the climb</span></div>
-    <a href="#/" data-tab="day">Today</a>
-    <a href="#/year" data-tab="year">Year</a>
-    <a href="#/people" data-tab="people">People</a>
-    <a href="#/plan" data-tab="plan">Plan</a>
-    <a href="#/tracks" data-tab="tracks">Tracks</a>
-    <a href="#/library" data-tab="library">Library</a>
-  </nav>
+  <nav class="menu" id="menu" aria-label="Sections"></nav>
+  <div class="veil" data-menu="close"></div>
+  <nav class="tabbar" id="tabbar" aria-label="Quick links"></nav>
   <main id="view"></main>
   <script src="js/plan.js"></script>
   <script src="js/schedule.js"></script>
   <script src="js/living.js"></script>
+  <script src="js/desk.js"></script>
+  <script src="js/pages.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

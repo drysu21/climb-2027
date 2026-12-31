@@ -1,7 +1,7 @@
 /* The 2027 Climb: rendering, routing and saving. No build step, no dependencies. */
 (function () {
   "use strict";
-  const P = window.PLAN, S = window.Schedule, L = window.Living;
+  const P = window.PLAN, S = window.Schedule, L = window.Living, K = window.Desk;
   const $ = (s, r) => (r || document).querySelector(s);
   const view = $("#view"), sceneEl = $("#scene");
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -12,7 +12,7 @@
 
   /* ---------- Saved state (this device only) ---------- */
   const KEY = "climb27";
-  const blank = () => Object.assign({ ticks: {}, lines: {}, cal: [], ms: {}, people: [], backupOn: false, name: "", scene: "auto" }, L.blank());
+  const blank = () => Object.assign({ ticks: {}, lines: {}, cal: [], ms: {}, people: [], backupOn: false, name: "", scene: "auto" }, L.blank(), K.blank());
   const CAL_TYPES = { exam: "Exam days (plan pauses)", light: "Light days (plan pauses)", term: "Term dates (label only)", holiday: "Holiday (label only)", event: "Event (label only)" };
   const SCENES = ["auto", "dawn", "day", "dusk", "night"];
   const isDate = L.isDate;
@@ -26,7 +26,7 @@
     o.cal = (Array.isArray(o.cal) ? o.cal : []).filter((e) => e && isDate(e.from) && isDate(e.to) &&
       Object.prototype.hasOwnProperty.call(CAL_TYPES, e.type) && typeof e.label === "string" && typeof e.id === "string");
     o.people = (Array.isArray(o.people) ? o.people : []).filter((x) => x && typeof x.id === "string" && typeof x.name === "string" && isDate(x.date));
-    return Object.assign(o, L.tidy(o));
+    return Object.assign(o, L.tidy(o), K.tidy(o));
   }
   let store = blank();
   try { store = tidy(JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) { /* unreadable save: start clean */ }
@@ -226,9 +226,10 @@
 
   /* ---------- Quick capture and Sunday reset ---------- */
   let touched = new Set(); // thoughts sorted since the page was drawn: they stay listed so a slip can be changed
-  const captureHtml = (d) => `<div class="capture"><form id="capture"><input type="text" name="text" placeholder="Catch a thought, sort it later" aria-label="Catch a thought" maxlength="200" enterkeyhint="done" autocomplete="off"><button class="btn" type="submit">Keep</button></form>
-    <p class="small muted" id="capmsg" role="status"></p>${thoughtsHtml(d)}</div>`;
-  const canReset = (d) => { const now = clock(); return !!d && d.dow === 0 && !now.before && d.date <= now.key; };
+  const captureHtml = () => `<div class="capture"><form id="capture"><input type="text" name="text" placeholder="Catch a thought, sort it later" aria-label="Catch a thought" maxlength="200" enterkeyhint="done" autocomplete="off"><button class="btn" type="submit">Keep</button></form>
+    <p class="small muted" id="capmsg" role="status"></p>${thoughtsHtml()}</div>`;
+  // The reset always looks back from the latest Sunday, so it can be done late.
+  function resetDay() { const now = clock(), t = Y.byDate[now.key], i = t.n - 1 - t.dow; return now.before || i < 0 ? null : Y.days[i]; }
   // One row for a task or a thought: tick it, let it go, or give it a day.
   function sortRow(kind, id, text, small, to, gone, done) {
     const days = Y.days.slice(Y.byDate[clock().key].n - 1).slice(0, 8), listed = days.some((x) => x.date === to);
@@ -241,30 +242,33 @@
     return store.thoughts.filter((x) => open.includes(x) || touched.has(x.id)).map((x) =>
       sortRow("thought", x.id, x.text, x.to && x.to < today ? `Was planned for ${isoLabel(x.to)}` : `Caught on ${isoLabel(x.date)}`, x.to, x.gone, x.done)).join("");
   }
-  function thoughtsHtml(d) { // on a Sunday the reset lists them instead
-    const n = L.inbox(store.thoughts, clock().key).length, rows = canReset(d) ? "" : thoughtRows();
+  function thoughtsHtml() { // the reset page lists them itself
+    const n = L.inbox(store.thoughts, clock().key).length, rows = /^#\/reset/.test(location.hash) ? "" : thoughtRows();
     return `<div id="thoughts">${rows ? `<details class="more"><summary>${n ? some(n, "thought") + " to sort" : "All thoughts sorted"}</summary><ul class="entries sort">${rows}</ul></details>` : ""}</div>`;
   }
   const openRows = (d) => L.resetRows(Y.days, store.moves, store.ticks, d.date).filter((r) => !r.decided);
   function resetNote(d) {
-    if (!canReset(d)) return `<div id="resetnote"></div>`;
+    const rd = resetDay();
+    if (!rd || d.date !== rd.date) return `<div id="resetnote"></div>`;
     const n = openRows(d).length, k = L.inbox(store.thoughts, clock().key).length;
-    return `<p class="note" id="resetnote"><b>Sunday reset.</b> ${n || k ? `${[n && some(n, "unfinished task"), k && some(k, "thought")].filter(Boolean).join(" and ")} to sort. <button type="button" class="textlink" data-act="goto" data-id="reset">Go to the reset</button>` : "Nothing left to sort. The new week starts clear."}</p>`;
+    return `<p class="note" id="resetnote"><b>Sunday reset.</b> ${n || k ? `${[n && some(n, "unfinished task"), k && some(k, "thought")].filter(Boolean).join(" and ")} to sort. <a href="#/reset">Go to the reset</a>` : "Nothing left to sort. The new week starts clear."}</p>`;
   }
-  function resetHtml(d) {
-    if (!canReset(d)) return `<div id="reset"></div>`;
+  function resetHtml() {
+    const d = resetDay();
+    if (!d) return `<div id="reset"><section class="glass block"><p class="muted">The first reset is on Sunday 3 January. Until then, just start climbing.</p></section></div>`;
     const week = Y.days.slice(Math.max(0, d.n - 8), d.n - 1), sum = (k) => week.reduce((n, x) => n + stats.perDay[x.date][k], 0);
     const lines = week.map((x) => [x, (store.lines[x.date + ":line"] || "").trim()]).filter((x) => x[1]);
-    const rows = L.resetRows(Y.days, store.moves, store.ticks, d.date), left = rows.filter((r) => !r.decided).length, th = thoughtRows();
-    return `<section class="extras" id="reset"><h3>Sunday reset</h3><p class="small muted">Look back, then start the week light. Optional: skip it and nothing is owed.</p>
-      <p class="rweek"><b>${sum("done")}</b> of ${sum("total")} boxes ticked in the week to Saturday, about ${fmt(sum("done") * stats.perTick)} m of climbing.</p>
-      ${lines.length ? `<details class="more"><summary>Read back your evening reviews</summary><ul class="entries">${lines.map(([x, v]) => `<li><span><b>${x.dayName}</b><br>${esc(v)}</span></li>`).join("")}</ul></details>` : ""}
-      <h4>Unfinished work</h4>
+    const rows = L.resetRows(Y.days, store.moves, store.ticks, d.date), left = rows.filter((r) => !r.decided).length, th = thoughtRows(), weekly = D.weekRoutines();
+    return `<div id="reset"><section class="glass block"><h2>${isoLabel(week[0].date)} to ${isoLabel(week[week.length - 1].date)}</h2>
+      <p class="rweek"><b>${sum("done")}</b> of ${sum("total")} boxes ticked, about ${fmt(sum("done") * stats.perTick)} m of climbing.</p>${D.weekHabits(d.date)}
+      ${lines.length ? `<details class="more"><summary>Read back your evening reviews</summary><ul class="entries">${lines.map(([x, v]) => `<li><span><b>${x.dayName}</b><br>${esc(v)}</span></li>`).join("")}</ul></details>` : ""}</section>
+      <section class="glass block"><h2>Unfinished work</h2>
       ${rows.length ? `<p class="small muted">Did it but forgot the box? Tick it. Otherwise let it go or give it a day. Gym, speaking and reviews are not listed, because they come round again by themselves.</p>
       ${left > 1 ? `<div class="btn-row"><button type="button" class="btn" data-act="letrest">Let ${left === rows.length ? "all" : "the other"} ${left} go</button></div>` : ""}
-      <ul class="entries sort">${rows.map((r) => sortRow("task", r.t.id, r.t.t, `${P.TRACKS[r.t.track].short}, ${isoLabel(r.from)}${r.to ? `, moved to ${isoLabel(r.to)}` : ""}`, r.to, r.decided && !r.to)).join("")}</ul>` : `<p class="small muted">Nothing left over from this week.</p>`}
-      <h4>Thoughts you caught</h4>
-      ${th ? `<ul class="entries sort">${th}</ul>` : `<p class="small muted">None waiting. Use the box at the top whenever something pops up.</p>`}</section>`;
+      <ul class="entries sort">${rows.map((r) => sortRow("task", r.t.id, r.t.t, `${P.TRACKS[r.t.track].short}, ${isoLabel(r.from)}${r.to ? `, moved to ${isoLabel(r.to)}` : ""}`, r.to, r.decided && !r.to)).join("")}</ul>` : `<p class="small muted">Nothing left over.</p>`}</section>
+      <section class="glass block"><h2>Thoughts you caught</h2>
+      ${th ? `<ul class="entries sort">${th}</ul>` : `<p class="small muted">None waiting. Use the box at the top whenever something pops up.</p>`}</section>
+      ${weekly ? `<h2 class="onsky">This week's routines</h2><div class="tiles">${weekly}</div>` : ""}</div>`;
   }
   function moveNote(t, d) {
     const m = L.moveOf(store.moves, t.id, d.date);
@@ -277,8 +281,9 @@
     return `<div id="also">${cards.length ? `<h3>Also on this day</h3><div class="cards">${cards.join("")}</div>` : ""}</div>`;
   }
   function drawSort(focus) { // redraws only the lists, so the capture box keeps the keyboard open
-    const d = $("#hero") ? Y.byDate[view.dataset.day] : null, was = $("#thoughts details"), open = was && was.open;
+    const d = Y.byDate[view.dataset.day], was = $("#thoughts details"), open = was && was.open;
     [["#thoughts", thoughtsHtml], ["#resetnote", resetNote], ["#also", alsoHtml], ["#reset", resetHtml]].forEach(([s, f]) => { const el = $(s); if (el) el.outerHTML = f(d); });
+    if (!$("#reset")) D.redraw(); // the week and projects show thoughts too
     if (open && $("#thoughts details")) $("#thoughts details").open = true;
     if (focus && $(focus)) $(focus).focus({ preventScroll: true });
   }
@@ -289,7 +294,7 @@
       x.to = to; x.gone = !to; touched.add(id);
     } else {
       const own = Y.days.find((d) => d.tasks.some((t) => t.id === id));
-      if (own) store.moves[id] = { from: own.date, to, at: view.dataset.day };
+      if (own) store.moves[id] = { from: own.date, to, at: resetDay().date };
     }
   }
 
@@ -408,7 +413,7 @@
 <section class="hero" id="hero">${heroHtml(d, isHome)}</section>
 <section class="sheet glass">
   <div class="sheet-head"><h2>${isHome && !now.before ? "Today's climb" : "Day " + d.n}</h2><span class="count" id="count"></span></div>
-  ${captureHtml(d)}
+  ${captureHtml()}
   <div class="focus"><span class="glyph">${d.glyph}</span><span class="what">${d.planet} day: ${d.paused ? "college comes first" : focusName.toLowerCase()}</span><span class="why">${esc(d.why)}</span></div>
   ${notes.join("")}
   ${resetNote(d)}
@@ -419,7 +424,7 @@
       : d.paused ? "" : `<button class="btn" data-act="light" data-date="${d.date}">Make this a light day</button>`}
   </div>
   ${d.paused ? "" : `<p class="small muted" style="margin:10px 4px 0">Tired, ill or busy? A light day keeps only gym, a short speaking rep and the evening review. Everything else slides to the next normal day, with no penalty.</p>`}
-  ${resetHtml(d)}
+  ${D.sideHtml(d)}
   <section class="extras"><h3>Quick log</h3><p class="small muted">Tap to add. Optional, and separate from your ticks.</p>
     <div class="logs">${Object.keys(L.LOGS).map((k) => logHtml(d.date, k)).join("")}</div></section>
   ${isHome ? focusHtml() : (store.focus[d.date] || []).length ? `<p class="note"><b>${L.hm(store.focus[d.date].reduce((a, b) => a + b, 0))} of focus</b> on this day.</p>` : ""}
@@ -522,6 +527,7 @@
 <header><h1>The year</h1><p class="lede">${stats.daysFull} of ${Y.total} days fully ticked. Tap any day to open its page.</p></header>
 <section class="glass block"><div class="months">${months}</div>
   <div class="key"><span><i style="background:rgba(47,181,150,.45)"></i>partly done</span><span><i style="background:rgb(47,181,150)"></i>all done</span><span><i class="cell paused"></i>exam or light day</span><span><i style="box-shadow:inset 0 -3px 0 #d2478a"></i>calendar note</span></div></section>
+<section class="glass block"><h2>What lands when</h2><p class="muted">Camps, plan projects, targets, challenges, dreams and calendar dates, gathered from the rest of the planner.</p>${D.monthsBoard()}</section>
 <section class="glass block"><h2>The year in pixels</h2>
   <p class="muted" id="pxread" role="status">${Object.keys(store.moods).length ? "One colour a day, from the evening review. Tap a pixel to read it." : "One colour a day. Pick how the day went in the evening review and it lands here."}</p>
   <div class="pixels">${S.MONTHS.map((name, m) => `<span class="mo">${name.slice(0, 3)}</span>${Array.from({ length: 31 }, (_, i) => {
@@ -588,21 +594,50 @@
     view.innerHTML = `<div class="page"><header><h1>Library</h1><p class="lede">${Object.keys(P.LIB).length} books, courses, channels and sites the plan draws on. Book titles and authors were checked against Open Library on 30 December 2026, and links were opened the same day. A few sites block automated checks, so open those once yourself. Borrow before you buy.</p></header>${groups}</div>`;
   }
 
+  /* ---------- The desk pages and the sidebar ---------- */
+  const D = window.Pages({ P, S, L, K, $, view, esc, fmt, some, clock, save, isoLabel, store: () => store, Y: () => Y });
+  D.pages.reset = { title: "Reset", lede: "Look back at the week, clear your head, start light. Skip it and nothing is owed.", body: resetHtml };
+  const NAV = [
+    ["Every day", [["day", "Today", "M3 19 9.5 7l4 7 2-3L21 19Z"], ["week", "Week", "M4 6h16v14H4ZM4 10.5h16M8 3.5v4M16 3.5v4"], ["habits", "Habits", "M4 4h6v6H4ZM14 4h6v6h-6ZM4 14h6v6H4ZM14 17l2.5 2.5L20.5 15"], ["routines", "Routines", "M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5"]]],
+    ["Getting it done", [["projects", "Projects", "M3 6h6l2 2.5h10V19H3Z"], ["notes", "Notes", "M6 3h9l4 4v14H6ZM9.5 11h6M9.5 15h6"], ["reset", "Reset", "M5 4.5v5h5M5.6 9.5A7.5 7.5 0 1 1 4.5 13"]]],
+    ["The climb", [["plan", "Plan", "M9 4 3 6.5V20l6-2.5 6 2.5 6-2.5V4l-6 2.5ZM9 4v13.5M15 6.5V20"], ["tracks", "Tracks", "M5 20v-9M12 20V4M19 20v-6"], ["targets", "Targets", "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"], ["challenges", "Challenges", "M6 21V4h12l-2.5 4L18 12H6"], ["year", "Year", "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 7v5.5l3.5 2"]]],
+    ["Your life", [["wheel", "Life wheel", "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 3v18M3 12h18"], ["dreams", "Dreams", "m12 3.5 2.6 5.5 6 .8-4.4 4.2 1.1 6L12 17.1 6.7 20l1.1-6L3.4 9.8l6-.8Z"], ["people", "People", "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM3 20c0-3.5 2.5-6 6-6s6 2.5 6 6M16 4.5a3.2 3.2 0 0 1 0 6.2M18 14.5c1.9.9 3 2.9 3 5.5"], ["library", "Library", "M4 4h4v16H4ZM8 4h4v16H8ZM13.5 5.2l3.8-1 3.9 14.8-3.8 1Z"]]],
+  ];
+  const icon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+  const navLink = ([tab, name, d]) => `<a href="#/${tab === "day" ? "" : tab}" data-tab="${tab}" title="${name}">${icon(d)}<span>${name}</span></a>`;
+  $("#menu").innerHTML = `<div class="brand"><b>2027</b><span>the climb</span><button type="button" class="slimmer" data-menu="slim" aria-label="Shrink or widen the sidebar">${icon("M14.5 6l-6 6 6 6")}</button></div>${NAV.map(([g, items]) => `<p>${g}</p>${items.map(navLink).join("")}`).join("")}`;
+  $("#tabbar").innerHTML = [NAV[0][1][0], NAV[0][1][1], NAV[0][1][2], NAV[2][1][0]].map(navLink).join("") + `<button type="button" data-menu="open" aria-expanded="false" aria-controls="menu">${icon("M4 7h16M4 12h16M4 17h16")}<span>Menu</span></button>`;
+  function openMenu(on) { // phones only: the same sidebar slides in over the page
+    if (on === document.body.classList.contains("menu-open")) return;
+    document.body.classList.toggle("menu-open", on); view.inert = on;
+    const b = $('[data-menu="open"]'); b.setAttribute("aria-expanded", on);
+    if (on) $("#menu a").focus({ preventScroll: true }); else b.focus({ preventScroll: true });
+  }
+  document.addEventListener("click", (e) => {
+    const m = e.target.closest("[data-menu]");
+    if (m && m.dataset.menu === "slim") { store.slim = !store.slim; save(); document.body.classList.toggle("slim", store.slim); }
+    else if (m) openMenu(m.dataset.menu === "open" && !document.body.classList.contains("menu-open"));
+    else if (e.target.closest("#menu a, #tabbar a")) openMenu(false);
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") openMenu(false); });
+
   /* ---------- Router ---------- */
   function render(animate) {
     compute(); touched = new Set();
     const parts = location.hash.replace(/^#\/?/, "").split("/");
-    const tab = ["year", "people", "plan", "tracks", "library"].includes(parts[0]) ? parts[0] : "day";
-    document.querySelectorAll(".menu a").forEach((a) => {
+    const desk = Object.keys(D.pages).includes(parts[0]);
+    const tab = desk || ["year", "people", "plan", "tracks", "library"].includes(parts[0]) ? parts[0] : "day";
+    document.querySelectorAll("[data-tab]").forEach((a) => {
       if (a.dataset.tab === tab && (tab !== "day" || parts[0] !== "day")) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
-    if (tab === "year") renderYear();
+    if (desk) D.show(tab, parts[1]);
+    else if (tab === "year") renderYear();
     else if (tab === "people") renderPeople();
     else if (tab === "plan") renderPlan();
     else if (tab === "tracks") renderTracks();
     else if (tab === "library") renderLibrary();
     else renderDay(parts[0] === "day" && isDate(parts[1]) && Y.byDate[parts[1]] ? parts[1] : null);
-    if (tab !== "day") $(".page > header").insertAdjacentHTML("afterend", captureHtml(null));
+    if (tab !== "day") $(".page > header").insertAdjacentHTML("afterend", captureHtml());
     updateScene(animate);
   }
   const refresh = () => { rebuild(); render(false); };
@@ -610,13 +645,15 @@
   /* ---------- Events ---------- */
   view.addEventListener("change", (e) => {
     const t = e.target;
+    if (D.change(t)) return;
     if (t.dataset.tick) {
       if (t.checked) store.ticks[t.dataset.tick] = 1; else delete store.ticks[t.dataset.tick];
       save(); compute(); liveDay(); updateScene(true);
       if ($("#resetnote")) $("#resetnote").outerHTML = resetNote(Y.byDate[view.dataset.day]);
+      if ($("#wk")) D.redraw(`[data-tick="${t.dataset.tick}"]`);
     } else if (t.dataset.th) {
       const x = store.thoughts.find((q) => q.id === t.dataset.th);
-      if (x) { x.done = t.checked; touched.add(x.id); save(); }
+      if (x) { x.done = t.checked; touched.add(x.id); if (x.step) D.setStep(x.step, x.done, x); save(); if ($("#wk")) D.redraw(`[data-th="${x.id}"]`); }
     } else if (t.dataset.pick) {
       decide(t.dataset.pick, t.dataset.id, t.value); save(); drawSort(`select[data-id="${t.dataset.id}"]`);
     } else if (t.dataset.ms) {
@@ -641,6 +678,7 @@
   });
   view.addEventListener("input", (e) => {
     const t = e.target;
+    if (D.input(t)) return;
     if (t.dataset.line) {
       const id = t.dataset.line, on = !!t.value.trim();
       store.lines[id] = t.value;
@@ -655,6 +693,7 @@
     const b = e.target.closest("[data-act]");
     if (!b) return;
     const act = b.dataset.act;
+    if (D.click(act, b)) return;
     if (act === "light") {
       const id = "light:" + b.dataset.date, had = store.cal.some((x) => x.id === id);
       store.cal = store.cal.filter((x) => x.id !== id);
@@ -680,7 +719,7 @@
     } else if (act === "letgo") {
       decide(b.dataset.kind, b.dataset.id, ""); save(); drawSort(`[data-act="letgo"][data-id="${b.dataset.id}"]`);
     } else if (act === "letrest") {
-      openRows(Y.byDate[view.dataset.day]).forEach((r) => decide("task", r.t.id, "")); save(); drawSort();
+      openRows(resetDay()).forEach((r) => decide("task", r.t.id, "")); save(); drawSort();
     } else if (act === "goto") {
       $("#" + b.dataset.id).scrollIntoView({ behavior: calm() ? "auto" : "smooth" });
     } else if (act === "nextjar") {
@@ -703,6 +742,7 @@
     }
   });
   view.addEventListener("submit", (e) => {
+    if (e.target.dataset.add) { e.preventDefault(); D.submit(e.target); return; }
     if (e.target.id === "capture") {
       e.preventDefault();
       const text = e.target.elements.text.value.trim();
@@ -735,9 +775,9 @@
     store.cal.push({ id: "c" + Date.now(), label: String(f.get("label")).trim(), type: f.get("type"), from, to });
     save(); refresh();
   });
-  window.addEventListener("hashchange", () => { render(false); window.scrollTo(0, 0); });
+  window.addEventListener("hashchange", () => { openMenu(false); render(false); window.scrollTo(0, 0); });
 
-  rebuild(); compute(); buildScene(); render(true); stepFocus();
+  document.body.classList.toggle("slim", store.slim); rebuild(); compute(); buildScene(); render(true); stepFocus();
   // Keep the sky and clock current, and turn the Today page over at midnight unless someone is typing.
   function pulse() {
     if (document.hidden) return;
