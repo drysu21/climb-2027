@@ -1,7 +1,7 @@
 /* The 2027 Climb: rendering, routing and saving. No build step, no dependencies. */
 (function () {
   "use strict";
-  const P = window.PLAN, S = window.Schedule;
+  const P = window.PLAN, S = window.Schedule, L = window.Living;
   const $ = (s, r) => (r || document).querySelector(s);
   const view = $("#view"), sceneEl = $("#scene");
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -12,10 +12,10 @@
 
   /* ---------- Saved state (this device only) ---------- */
   const KEY = "climb27";
-  const blank = () => ({ ticks: {}, lines: {}, cal: [], ms: {}, people: [], backupOn: false, name: "", scene: "auto" });
+  const blank = () => Object.assign({ ticks: {}, lines: {}, cal: [], ms: {}, people: [], backupOn: false, name: "", scene: "auto" }, L.blank());
   const CAL_TYPES = { exam: "Exam days (plan pauses)", light: "Light days (plan pauses)", term: "Term dates (label only)", holiday: "Holiday (label only)", event: "Event (label only)" };
   const SCENES = ["auto", "dawn", "day", "dusk", "night"];
-  const isDate = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v));
+  const isDate = L.isDate;
   // Saved data and backup files are untrusted input: keep only well-formed values.
   function tidy(data) {
     const o = Object.assign(blank(), data);
@@ -26,7 +26,7 @@
     o.cal = (Array.isArray(o.cal) ? o.cal : []).filter((e) => e && isDate(e.from) && isDate(e.to) &&
       Object.prototype.hasOwnProperty.call(CAL_TYPES, e.type) && typeof e.label === "string" && typeof e.id === "string");
     o.people = (Array.isArray(o.people) ? o.people : []).filter((x) => x && typeof x.id === "string" && typeof x.name === "string" && isDate(x.date));
-    return o;
+    return Object.assign(o, L.tidy(o));
   }
   let store = blank();
   try { store = tidy(JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) { /* unreadable save: start clean */ }
@@ -41,10 +41,10 @@
     const d = new Date();
     const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
     const date = isDate(qs.get("date")) ? qs.get("date") : local;
-    const h = Number(qs.get("hour")), hour = qs.has("hour") && h >= 0 && h <= 23 ? Math.floor(h) : d.getHours();
+    const h = Number(qs.get("hour")), fake = qs.has("hour") && h >= 0 && h < 24, hour = fake ? Math.floor(h) : d.getHours();
     const first = P.year + "-01-01", last = P.year + "-12-31";
     return {
-      date, hour, time: d.toTimeString().slice(0, 5),
+      date, hour, min: fake ? h * 60 : hour * 60 + d.getMinutes(), time: d.toTimeString().slice(0, 5),
       key: date < first ? first : date > last ? last : date,
       before: date < first ? Math.round((S.parse(first) - S.parse(date)) / S.DAY) : 0,
       after: date > last,
@@ -108,14 +108,15 @@
     [[-330, 556, 1.3], [-250, 552, .9], [-160, 558, 1.2], [-70, 550, 1], [20, 556, 1.4], [78, 549, .8], [128, 554, 1.1], [196, 548, .9], [250, 553, 1.25], [302, 549, .8], [352, 552, 1],
      [706, 552, .9], [752, 548, 1.2], [812, 553, .85], [866, 549, 1.3], [930, 554, 1], [990, 549, .8], [1046, 553, 1.2], [1110, 550, .9], [1180, 556, 1.35], [1270, 552, 1], [1350, 557, 1.2], [1450, 552, .9]]
       .forEach(([x, y, s], i) => { trees += `<g transform="translate(${x} ${y}) scale(${s})"><path class="${i % 3 ? "s-tree" : "s-tree2"}" d="${TREE}"/><rect class="s-tree2" x="-1.6" y="6" width="3.2" height="7"/></g>`; });
+    const layer = 'class="mountain" viewBox="0 60 1200 600" preserveAspectRatio="xMidYMax meet"';
     sceneEl.innerHTML = `
-<svg class="mountain" id="mtn" viewBox="0 60 1200 600" preserveAspectRatio="xMidYMax meet">
-  <defs><linearGradient id="lit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--lit1)"/><stop offset="1" style="stop-color:var(--lit2)"/></linearGradient></defs>
-  <g class="s-stars">${stars}</g>
-  <g id="orb"></g>
-  <g class="s-cloud"><ellipse cx="392" cy="214" rx="46" ry="13"/><ellipse cx="364" cy="206" rx="24" ry="13"/><ellipse cx="412" cy="203" rx="20" ry="11"/>
+<svg ${layer}><g class="s-stars">${stars}</g>
+  <g id="sun" class="orb"><circle r="48" class="s-orb" opacity=".28"/><circle r="27" class="s-orb"/></g><g id="moon" class="orb"></g></svg>
+<svg ${layer}><g class="s-cloud"><ellipse cx="392" cy="214" rx="46" ry="13"/><ellipse cx="364" cy="206" rx="24" ry="13"/><ellipse cx="412" cy="203" rx="20" ry="11"/>
     <ellipse cx="1000" cy="232" rx="54" ry="14"/><ellipse cx="972" cy="222" rx="26" ry="14"/><ellipse cx="1024" cy="220" rx="22" ry="12"/>
-    <ellipse cx="96" cy="168" rx="50" ry="13"/><ellipse cx="72" cy="159" rx="24" ry="12"/></g>
+    <ellipse cx="96" cy="168" rx="50" ry="13"/><ellipse cx="72" cy="159" rx="24" ry="12"/></g></svg>
+<svg ${layer}>
+  <defs><linearGradient id="lit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--lit1)"/><stop offset="1" style="stop-color:var(--lit2)"/></linearGradient></defs>
   <path class="s-far" d="M-400 700V400L-300 350-220 390-120 320-30 380 60 300 150 370 240 330 330 390 420 350 520 400 700 400 780 360 860 310 950 380 1040 300 1130 370 1220 320 1310 390 1400 330 1500 380 1600 340V700Z"/>
   <path class="s-mid" d="M-420 700-300 440-220 360-150 430-60 520 0 700ZM20 700 110 470 160 420 215 330 250 280 290 340 330 400 380 470 450 700ZM760 700 830 470 880 400 930 320 965 270 1000 330 1050 410 1110 480 1190 700ZM1210 700 1290 480 1370 380 1440 450 1530 540 1600 700Z"/>
   <path class="s-shade" opacity=".55" d="M250 280 290 340 330 400 380 470 450 700H270L262 400ZM965 270 1000 330 1050 410 1110 480 1190 700H985L975 420ZM-220 360-150 430-60 520 0 700H-205ZM1370 380 1440 450 1530 540 1600 700H1385Z"/>
@@ -136,19 +137,39 @@
   <g id="climber" class="climber"><circle class="halo" r="19"/><circle class="core" r="12"/><text y="4.5"></text></g>
 </svg>`;
     const mq = window.matchMedia("(min-width: 1000px)");
-    const fit = () => $("#mtn").setAttribute("viewBox", mq.matches ? "-250 60 1200 600" : "300 15 600 600");
+    const fit = () => sceneEl.querySelectorAll("svg").forEach((v) => v.setAttribute("viewBox", mq.matches ? "-250 60 1200 600" : "300 15 600 600"));
     mq.addEventListener("change", fit); fit();
   }
+  // The four scenes in style.css are the key colours; between them the sky is mixed minute by minute.
+  // Text on the sky is not mixed: halfway between dark and white would be unreadable, so it switches (see Living.ink).
+  const SKY_VARS = ["sky", "far", "mid", "lit1", "lit2", "shade", "snow", "snow2", "g1", "g2", "tree", "tree2", "cloud", "orb", "base", "glass", "stars"].map((v) => "--" + v);
+  const PAL = {};
+  SCENES.slice(1).forEach((k) => {
+    const el = document.createElement("div");
+    el.dataset.scene = k; document.body.append(el);
+    const cs = getComputedStyle(el); PAL[k] = {};
+    SKY_VARS.forEach((v) => { PAL[k][v] = cs.getPropertyValue(v).trim(); });
+    el.remove();
+  });
+  function paintSky(now) {
+    const min = store.scene === "auto" ? now.min : L.SCENE_MIN[store.scene];
+    const p = L.phase(min), o = L.orb(min), b = document.body;
+    b.dataset.scene = p.scene;
+    SKY_VARS.forEach((v) => { if (p.t) b.style.setProperty(v, L.mix(PAL[p.a][v], PAL[p.b][v], p.t)); else b.style.removeProperty(v); });
+    const sky = L.mix(PAL[p.a]["--sky"], PAL[p.b]["--sky"], p.t), ink = L.ink(sky);
+    [["--on-sky", ink.color], ["--on-sky-soft", ink.color], ["--on-sky-glow", ink.glow]].forEach(([v, c]) => { if (p.t) b.style.setProperty(v, c); else b.style.removeProperty(v); });
+    $('meta[name="theme-color"]').content = sky.match(/rgba\([^)]+\)/)[0];
+    $("#moon").innerHTML = `<circle r="26" fill="#fff" opacity=".12"/>${moonPath(Y.byDate[now.key].moon.f, 26)}`;
+    [["#sun", o.sun], ["#moon", !o.sun]].forEach(([id, on]) => {
+      $(id).style.opacity = on ? 1 : 0;
+      if (on) $(id).style.transform = `translate(${o.x.toFixed(1)}px, ${o.y.toFixed(1)}px)`;
+    });
+  }
+  const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let lastFrac = null;
   function updateScene(animate) {
     const now = clock();
-    const scene = store.scene !== "auto" ? store.scene : now.hour >= 5 && now.hour < 10 ? "dawn" : now.hour < 16 ? "day" : now.hour < 19 ? "dusk" : "night";
-    document.body.dataset.scene = scene;
-    $('meta[name="theme-color"]').content = { dawn: "#b9c6f4", day: "#86b2ee", dusk: "#5e53b0", night: "#0b0f36" }[scene];
-    const m = Y.byDate[now.key].moon;
-    $("#orb").innerHTML = scene === "night"
-      ? `<g transform="translate(820 172)"><circle r="26" fill="#fff" opacity=".12"/>${moonPath(m.f, 26)}</g>`
-      : `<g transform="translate(${scene === "dusk" ? "836 238" : "820 172"})"><circle r="48" class="s-orb" opacity=".28"/><circle r="27" class="s-orb"/></g>`;
+    paintSky(now);
 
     const route = $("#route"), len = route.getTotalLength();
     const at = (f) => route.getPointAtLength(len * Math.max(0, Math.min(1, f)));
@@ -169,7 +190,7 @@
     };
     const from = lastFrac == null ? 0 : lastFrac, to = stats.frac;
     lastFrac = to;
-    if (!animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches || from === to) return set(to);
+    if (!animate || calm() || from === to) return set(to);
     const t0 = performance.now(), dur = 900;
     (function step(t) {
       const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
@@ -191,14 +212,82 @@
       const v = store.lines[t.id] || "";
       return `<div class="card line g-${g}${v.trim() ? " filled" : ""}"><span class="ico">${ICON[t.track]}</span><span class="tag">${tr.short}</span><span class="mark"></span>
         <span class="title">${esc(t.t)}</span>${t.hint ? `<span class="detail">${esc(t.hint)}</span>` : ""}
-        <input type="text" data-line="${esc(t.id)}" value="${esc(v)}" placeholder="${esc(t.d)}" aria-label="${esc(t.t)}" enterkeyhint="done" maxlength="400">${resLine(t.res)}</div>`;
+        <input type="text" data-line="${esc(t.id)}" value="${esc(v)}" placeholder="${esc(t.d)}" aria-label="${esc(t.t)}" enterkeyhint="done" maxlength="400">${resLine(t.res)}${t.track === "line" ? moodHtml(date) : ""}</div>`;
     }
-    const people = t.track === "social" || t.track === "events" ? `<span class="res"><a href="#/people">Open the People page</a></span>` : "";
+    const people = t.track === "social" || t.track === "events" ? `<span class="res"><a href="#/people">Open the People page</a></span>`
+      : t.track === "moneyReview" ? `<span class="res"><a href="#/tracks">Open the money jar</a></span>` : "";
     return `<label class="card g-${g}${t.secondary ? " secondary" : ""}"><span class="ico">${ICON[t.track]}</span><span class="tag">${tr.short}${t.secondary ? ", secondary" : ""}</span>
       <input type="checkbox" data-tick="${esc(t.id)}"${store.ticks[t.id] ? " checked" : ""}>
       <span class="title">${esc(t.t)}</span><span class="detail">${esc(t.d)}</span>${resLine(t.res)}${people}</label>`;
   }
   const dateLabel = (d) => `${d.dayName} ${d.dom} ${d.monthName}`;
+
+  /* ---------- Mood, quick logs and focus trees (drawn under the daily cards) ---------- */
+  const LOG_ICON = { water: "💧", sleep: "😴", pages: "📖", walk: "🚶" };
+  function moodHtml(date) {
+    const v = store.moods[date];
+    return `<div class="mood" id="mood"><span class="ask" id="moodq">How was the day overall?</span><div class="moods" role="group" aria-labelledby="moodq">${L.MOODS.map((name, i) =>
+      i ? `<button type="button" class="m${i}" data-act="mood" data-date="${date}" data-v="${i}" aria-pressed="${v === i}"><span class="face" aria-hidden="true">${L.MOOD_ICON[i]}</span>${name}</button>` : "").join("")}</div>
+      ${v && L.heavySpell(store.moods, date) ? `<p class="small">Several hard days close together. That is worth telling someone you trust, or a counsellor or doctor. In India, Tele MANAS (<a href="tel:14416">14416</a>) is a free government helpline, open day and night.</p>`
+        : v ? `<p class="small"><a href="#/year">See your year in pixels</a></p>` : ""}</div>`;
+  }
+  function logHtml(date, k) {
+    const c = L.LOGS[k], v = (store.logs[date] || {})[k] || 0, avg = L.weekAvg(store.logs, k, date);
+    return `<div class="log l-${k}" id="log-${k}"><i class="fill" style="transform:scaleY(${Math.min(1, v / c.mark)})"></i>
+      <button type="button" class="add" data-act="log" data-k="${k}" data-dir="1" data-date="${date}" aria-label="${c.add}. Now ${v} ${v === 1 ? c.one : c.unit}"><span class="face" aria-hidden="true">${LOG_ICON[k]}</span><b>${v}</b><span class="unit">${v === 1 ? c.one : c.unit}</span><span class="avg">${avg ? `7-day average ${avg}` : ""}</span></button>
+      <button type="button" class="less" data-act="log" data-k="${k}" data-dir="-1" data-date="${date}" aria-label="Take some off ${c.unit}"${v ? "" : " hidden"}>−</button></div>`;
+  }
+  function liveLog(date, k) { // updates in place so the level slides instead of jumping
+    const tmp = document.createElement("div"), el = $("#log-" + k);
+    tmp.innerHTML = logHtml(date, k);
+    $(".fill", el).style.transform = $(".fill", tmp).style.transform;
+    $(".add", el).innerHTML = $(".add", tmp).innerHTML;
+    $(".add", el).setAttribute("aria-label", $(".add", tmp).getAttribute("aria-label"));
+    $(".less", el).hidden = $(".less", tmp).hidden;
+  }
+
+  let focusMin = 25, focusMsg = "", focusLoop = 0;
+  const treeSvg = (cls) => `<svg class="tree ${cls}" viewBox="-40 -70 80 78" aria-hidden="true"><ellipse class="t-soil" cy="2" rx="26" ry="5"/>${L.TREE}</svg>`;
+  const mmss = (ms) => { const t = Math.max(0, Math.ceil(ms / 1000)); return String(Math.floor(t / 60)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0"); };
+  function focusHtml() {
+    const t = store.timer, tot = L.focusTotals(store.focus);
+    return `<section class="fbox" id="focusbox">${treeSvg(t ? "growing" : "ghost")}<div>
+      <h3>Focus timer</h3><p class="ftime" id="ftime" role="timer">${mmss((t ? t.min : focusMin) * 60000)}</p>
+      ${t ? `<div class="btn-row"><button type="button" class="btn" data-act="fstop">Stop early</button></div><p class="small muted">Put the phone down. The clock keeps counting if the screen locks.</p>`
+        : `<div class="btn-row">${[15, 25, 50].map((m) => `<button type="button" class="btn pick" data-act="fpick" data-m="${m}" aria-pressed="${m === focusMin}">${m} min</button>`).join("")}<button type="button" class="btn primary" data-act="fstart">Start</button></div>
+           <p class="small muted" role="status">${focusMsg || (tot.trees ? `Your forest: ${tot.trees} tree${tot.trees > 1 ? "s" : ""}, ${L.hm(tot.min)} of focus. <a href="#/year">See it</a>` : "Each session you finish plants a tree in your forest.")}</p>`}</div></section>`;
+  }
+  function drawFocus() { const el = $("#focusbox"); if (el) { el.outerHTML = focusHtml(); stepFocus(); } }
+  function plant(t, min) {
+    (store.focus[t.date] = store.focus[t.date] || []).push(min);
+    focusMsg = `${L.hm(min)} of focus. One more tree in your forest. <a href="#/year">See it</a>`;
+  }
+  function stepFocus() { // driven by the start time, so a reload or a locked phone loses nothing
+    const t = store.timer;
+    clearInterval(focusLoop);
+    if (!t) return;
+    const gone = Math.max(0, Date.now() - t.at), all = t.min * 60000;
+    if (gone >= all) { plant(t, t.min); store.timer = null; save(); return drawFocus(); }
+    focusLoop = setInterval(stepFocus, 1000);
+    if (!$("#ftime")) return;
+    $("#ftime").textContent = mmss(all - gone);
+    const g = L.grow(gone / all);
+    document.querySelectorAll("#focusbox [data-g]").forEach((el) => { el.style.transform = `scale(${g[el.dataset.g].toFixed(3)})`; });
+  }
+
+  /* ---------- Money jar ---------- */
+  function jarHtml(had) { // had: coins already in the jar before this draw; only newer ones drop in
+    const j = store.jar, total = L.jarTotal(j), n = L.coinsFor(total, j.goal), full = total >= j.goal;
+    const coins = L.COINS.slice(0, n).map((c, i) => `<g transform="translate(${c.x} ${c.y}) rotate(${c.r})"><g${had != null && i >= had ? ` class="drop" style="animation-delay:${Math.min(i - had, 12) * 40}ms"` : ""}><ellipse class="coin" rx="7.6" ry="5.6"/><ellipse class="coin2" rx="4.6" ry="3"/></g></g>`).join("");
+    const opts = L.JAR_STEPS.concat(L.JAR_STEPS.includes(j.goal) ? [] : [j.goal]).map((g) => `<option value="${g}"${g === j.goal ? " selected" : ""}>${L.inr(g)}</option>`).join("");
+    const rows = j.adds.slice().sort((a, b) => b.date.localeCompare(a.date)).map((a) => `<li><span><b>${L.inr(a.amt)}</b> ${esc(a.note)}<br><span class="small muted">${a.date}</span></span><button type="button" data-act="deljar" data-id="${esc(a.id)}">Remove</button></li>`).join("");
+    return `<div class="jar" id="jar"><svg viewBox="0 0 120 142" role="img" aria-label="${L.inr(total)} of ${L.inr(j.goal)}"><path class="glassware" d="M30 20H90V27C100 31 105 38 105 48V122C105 132 99 137 90 137H30C21 137 15 132 15 122V48C15 38 20 31 30 27Z"/>${coins}<path class="shine" d="M24 50V112"/><rect class="lid" x="27" y="8" width="66" height="13" rx="4"/></svg>
+      <div><h3>Money jar</h3><p class="jtotal"><b>${L.inr(total)}</b> of ${L.inr(j.goal)}</p>
+      ${full ? `<p class="small">Jar full. <button type="button" class="btn" data-act="nextjar">Start a ${L.inr(L.nextGoal(total))} jar</button></p>` : `<p class="small muted">Money you earned online, before you spend it. ${total ? "" : "The first rupee puts in the first coin."}</p>`}</div>
+      <form class="form" id="jarform"><label>Rupees earned<input type="text" name="amt" inputmode="numeric" pattern="[0-9]{1,8}" title="Whole rupees, digits only" placeholder="199" required autocomplete="off"></label><label>From<input type="text" name="note" placeholder="Prompt pack" maxlength="60"></label>
+        <div class="wide btn-row"><button class="btn primary" type="submit">Add to the jar</button></div></form>
+      <details class="more"><summary>Jar size and what went in</summary><label class="small muted">Jar size<select id="jargoal">${opts}</select></label><ul class="entries">${rows}</ul></details></div>`;
+  }
 
   /* ---------- Today and any other day ---------- */
   function heroHtml(d, isHome) {
@@ -256,13 +345,16 @@
       : d.paused ? "" : `<button class="btn" data-act="light" data-date="${d.date}">Make this a light day</button>`}
   </div>
   ${d.paused ? "" : `<p class="small muted" style="margin:10px 4px 0">Tired, ill or busy? A light day keeps only gym, a short speaking rep and the evening review. Everything else slides to the next normal day, with no penalty.</p>`}
+  <section class="extras"><h3>Quick log</h3><p class="small muted">Tap to add. Optional, and separate from your ticks.</p>
+    <div class="logs">${Object.keys(L.LOGS).map((k) => logHtml(d.date, k)).join("")}</div></section>
+  ${isHome ? focusHtml() : (store.focus[d.date] || []).length ? `<p class="note"><b>${L.hm(store.focus[d.date].reduce((a, b) => a + b, 0))} of focus</b> on this day.</p>` : ""}
   <div class="daynav">
     <a href="${prev ? "#/day/" + prev.date : "#"}" aria-disabled="${!prev}">${prev ? "‹ " + dateLabel(prev) : ""}</a>
     <a href="${next ? "#/day/" + next.date : "#"}" aria-disabled="${!next}">${next ? dateLabel(next) + " ›" : ""}</a>
   </div>
 </section>`;
     view.dataset.day = d.date; view.dataset.home = isHome ? "1" : "";
-    liveDay();
+    liveDay(); stepFocus();
   }
   function liveDay() {
     const d = Y.byDate[view.dataset.day];
@@ -306,22 +398,37 @@
       const gs = goalStats(g.id);
       const tracks = Object.keys(P.TRACKS).filter((k) => P.TRACKS[k].goals.includes(g.id) && stats.byTrack[k]);
       let extra = "";
-      if (g.id === "money") extra = `<details class="more"><summary>Your 20 income ideas, in the order this plan takes them</summary><ol class="ladder">${P.LADDER.map((l, i) =>
+      if (g.id === "money") extra = jarHtml() + `<details class="more"><summary>Your 20 income ideas, in the order this plan takes them</summary><ol class="ladder">${P.LADDER.map((l, i) =>
         `<li class="${l.study ? "study" : ""}"><span class="rank">${i + 1}</span><span><b>${esc(l.idea)}</b> <span class="when">${esc(l.when)}</span></span><span class="how">${esc(l.how)}</span></li>`).join("")}</ol></details>`;
       if (g.id === "backup") extra = `<label class="switch"><input type="checkbox" id="backupOn"${store.backupOn ? " checked" : ""}> Backup path is ${store.backupOn ? "on" : "off"}</label>
         <p class="small muted" style="margin-top:6px">Off: one small task on the first Sunday of each month until the 5 September gate. On: sixteen weekly tasks from 12 September covering the GRE, an English test, the statement of purpose and applications.</p>`;
       if (g.id === "social") { const ps = peopleStats(); extra = `<p class="small" style="margin-top:12px"><b>${ps.met}</b> ${ps.met === 1 ? "person" : "people"} logged, <b>${ps.fu}</b> followed up, <b>${ps.due}</b> waiting. <a href="#/people">Open the People page</a></p>`; }
-      return `<section class="glass block goal g-${g.id}">
+      return `<section class="glass block goal g-${g.id}" id="goal-${g.id}">
   <div class="goal-head"><h2><span class="dot"></span>${esc(g.name)}</h2><span class="pct">${gs.done} of ${gs.total}, ${gs.pct}%</span></div>
   <p>${esc(g.blurb)}</p><div class="bar"><i style="width:${gs.pct}%"></i></div>
   <ul class="sub">${tracks.map((k) => { const b = stats.byTrack[k]; return `<li><span>${P.TRACKS[k].name}${P.TRACKS[k].spike ? '<span class="spike">deep</span>' : ""}</span><span class="n">${b.done} of ${b.total}</span><div class="bar"><i style="width:${(b.done / b.total) * 100}%"></i></div></li>`; }).join("")}</ul>
   ${extra}${tracks.map(syll).join("")}
 </section>`;
     }).join("");
-    view.innerHTML = `<div class="page"><header><h1>Tracks</h1><p class="lede">The nine goals and where each one stands. Bars count ticked boxes across the whole year.</p></header>${goals}</div>`;
+    view.innerHTML = `<div class="page"><header><h1>Tracks</h1><p class="lede">The nine goals and where each one stands. Every goal is its own mountain, and each box you tick moves you up it.</p></header>
+<section class="glass block"><h2>Your range</h2><div class="peaks">${P.GOALS.map((g, i) => {
+      const gs = goalStats(g.id), f = gs.total ? gs.done / gs.total : 0, k = L.PEAKS[i % L.PEAKS.length], c = L.peakAt(k, f);
+      return `<button type="button" class="peak g-${g.id}" data-act="goto" data-id="goal-${g.id}"><svg viewBox="0 0 100 88" aria-hidden="true"><path class="p-rock" d="${k.d}"/><path class="p-snow" d="${k.snow}"/><path class="p-way" d="M${k.foot} ${k.top}"/><path class="p-done" d="M${k.foot} ${c.x} ${c.y}"/><circle class="p-dot" cx="${c.x}" cy="${c.y}" r="5"/></svg><b>${esc(g.name)}</b><span>${fmt(gs.done)} of ${fmt(gs.total)}</span></button>`;
+    }).join("")}</div></section>${goals}</div>`;
   }
 
   /* ---------- Year ---------- */
+  function forestHtml() {
+    const all = Object.keys(store.focus).sort().flatMap((k) => store.focus[k]), tot = L.focusTotals(store.focus);
+    if (!all.length) return `<p class="muted">Empty for now. Finish a focus session on the Today page and the first tree goes in here.</p>`;
+    const show = all.slice(-160), cols = 16, rows = Math.ceil(show.length / cols); // shortcut: draws the newest 160 trees, page by month if the forest outgrows that
+    const trees = show.map((m, i) => {
+      const row = Math.floor(i / cols), s = 0.5 + Math.min(m, 50) / 100;
+      return `<use href="#ftree" transform="translate(${22 + (i % cols) * 36 + (row % 2) * 16} ${72 + row * 34}) scale(${s})"/>`;
+    }).join("");
+    return `<p class="muted">${tot.trees} tree${tot.trees > 1 ? "s" : ""} from ${L.hm(tot.min)} of focus.${all.length > show.length ? " Showing the newest 160." : ""} Longer sessions grow taller trees.</p>
+      <svg class="forest" viewBox="0 0 616 ${82 + (rows - 1) * 34}" role="img" aria-label="${tot.trees} trees"><defs><g id="ftree">${L.TREE}</g></defs>${trees}</svg>`;
+  }
   function renderYear() {
     const now = clock();
     const months = S.MONTHS.map((name, m) => {
@@ -340,6 +447,14 @@
 <header><h1>The year</h1><p class="lede">${stats.daysFull} of ${Y.total} days fully ticked. Tap any day to open its page.</p></header>
 <section class="glass block"><div class="months">${months}</div>
   <div class="key"><span><i style="background:rgba(47,181,150,.45)"></i>partly done</span><span><i style="background:rgb(47,181,150)"></i>all done</span><span><i class="cell paused"></i>exam or light day</span><span><i style="box-shadow:inset 0 -3px 0 #d2478a"></i>calendar note</span></div></section>
+<section class="glass block"><h2>The year in pixels</h2>
+  <p class="muted" id="pxread" role="status">${Object.keys(store.moods).length ? "One colour a day, from the evening review. Tap a pixel to read it." : "One colour a day. Pick how the day went in the evening review and it lands here."}</p>
+  <div class="pixels">${S.MONTHS.map((name, m) => `<span class="mo">${name.slice(0, 3)}</span>${Array.from({ length: 31 }, (_, i) => {
+      const d = Y.byDate[`${P.year}-${String(m + 1).padStart(2, "0")}-${String(i + 1).padStart(2, "0")}`], v = d && store.moods[d.date];
+      return d ? `<i class="${v ? "m" + v : ""}" data-px="${d.date}"></i>` : "<u></u>";
+    }).join("")}`).join("")}</div>
+  <div class="key">${L.MOODS.map((name, i) => i ? `<span><i class="m${i}"></i>${name} ${Object.values(store.moods).filter((v) => v === i).length}</span>` : "").join("")}</div></section>
+<section class="glass block"><h2>Your forest</h2>${forestHtml()}</section>
 <section class="glass block"><h2>College calendar</h2>
   <p class="muted">${store.cal.length ? "Exam and light days pause the plan; the work slides to the next normal day instead of piling up." : "Nothing added yet. Your college academic calendar is expected around 7 to 10 January. When it lands, add exam weeks here and the plan slides around them. Term dates and holidays show as notes on their days."}</p>
   <ul class="entries" style="margin-top:8px">${entries}</ul>
@@ -351,7 +466,7 @@
     <div class="wide btn-row"><button class="btn primary" type="submit">Add to calendar</button></div>
   </form></section>
 <section class="glass block"><h2>Your data</h2>
-  <p class="muted">Ticks are saved in this browser on this device only. Your phone and laptop do not share them yet. Save a backup file now and then, and load it on the other device to move progress across.</p>
+  <p class="muted">Everything you tick, write and log is saved in this browser on this device only. Your phone and laptop do not share them yet. Save a backup file now and then, and load it on the other device to move progress across.</p>
   <label class="small muted" style="display:block;margin-top:12px;font-weight:600">Your name on the mountain<input type="text" id="name" value="${esc(store.name)}" maxlength="30" autocapitalize="words"></label>
   <div class="btn-row"><button class="btn" data-act="export">Save a backup file</button><label class="btn">Load a backup file<input type="file" id="import" accept="application/json" hidden></label></div></section>
 </div>`;
@@ -428,6 +543,8 @@
     } else if (t.dataset.fu) {
       const x = store.people.find((q) => q.id === t.dataset.fu);
       if (x) { x.fu = t.checked; save(); renderPeople(); }
+    } else if (t.id === "jargoal") {
+      store.jar.goal = Number(t.value); save(); $("#jar").outerHTML = jarHtml();
     } else if (t.id === "backupOn") {
       store.backupOn = t.checked; save(); refresh();
     } else if (t.id === "import" && t.files[0]) {
@@ -451,6 +568,8 @@
     } else if (t.id === "name") { store.name = t.value; save(); updateScene(false); }
   });
   view.addEventListener("click", (e) => {
+    const px = e.target.dataset.px;
+    if (px) $("#pxread").innerHTML = `${dateLabel(Y.byDate[px])}: <b>${store.moods[px] ? L.MOODS[store.moods[px]] : "no colour yet"}</b>. <a href="#/day/${px}">Open the day</a>`;
     const b = e.target.closest("[data-act]");
     if (!b) return;
     const act = b.dataset.act;
@@ -459,6 +578,30 @@
       store.cal = store.cal.filter((x) => x.id !== id);
       if (!had) store.cal.push({ id, label: "Light day", type: "light", from: b.dataset.date, to: b.dataset.date });
       save(); refresh();
+    } else if (act === "mood") {
+      const v = Number(b.dataset.v), date = b.dataset.date;
+      if (store.moods[date] === v) delete store.moods[date]; else store.moods[date] = v;
+      save(); $("#mood").outerHTML = moodHtml(date); $(`#mood [data-v="${v}"]`).focus({ preventScroll: true });
+    } else if (act === "log") {
+      const { date, k, dir } = b.dataset, day = store.logs[date] || (store.logs[date] = {}), v = L.bump(day, k, Number(dir));
+      if (v) day[k] = v; else delete day[k];
+      if (!Object.keys(day).length) delete store.logs[date];
+      save(); liveLog(date, k);
+    } else if (act === "fpick") {
+      focusMin = Number(b.dataset.m); focusMsg = ""; drawFocus();
+    } else if (act === "fstart") {
+      focusMsg = ""; store.timer = { at: Date.now(), min: focusMin, date: clock().key }; save(); drawFocus();
+    } else if (act === "fstop") {
+      const t = store.timer, min = t ? Math.floor((Date.now() - t.at) / 60000) : 0;
+      if (t && min >= 5) plant(t, Math.min(min, t.min)); else focusMsg = "Under five minutes, so nothing was planted. Start again when you are ready.";
+      store.timer = null; save(); drawFocus();
+    } else if (act === "goto") {
+      $("#" + b.dataset.id).scrollIntoView({ behavior: calm() ? "auto" : "smooth" });
+    } else if (act === "nextjar") {
+      store.jar.goal = L.nextGoal(L.jarTotal(store.jar)); save(); $("#jar").outerHTML = jarHtml();
+    } else if (act === "deljar") {
+      const a = store.jar.adds.find((x) => x.id === b.dataset.id);
+      if (a && confirm(`Take ${L.inr(a.amt)} out of the jar?`)) { store.jar.adds = store.jar.adds.filter((x) => x !== a); save(); $("#jar").outerHTML = jarHtml(); $("#jar details").open = true; }
     } else if (act === "scene") {
       store.scene = SCENES[(SCENES.indexOf(store.scene) + 1) % SCENES.length];
       save(); updateScene(false); liveDay();
@@ -482,6 +625,14 @@
       save(); renderPeople();
       return;
     }
+    if (e.target.id === "jarform") {
+      e.preventDefault();
+      const f = new FormData(e.target), amt = parseInt(f.get("amt"), 10), had = L.coinsFor(L.jarTotal(store.jar), store.jar.goal);
+      if (!(amt > 0)) return;
+      store.jar.adds.push({ id: "j" + Date.now(), date: clock().date, amt, note: String(f.get("note")).trim() });
+      save(); $("#jar").outerHTML = jarHtml(had);
+      return;
+    }
     if (e.target.id !== "calform") return;
     e.preventDefault();
     const f = new FormData(e.target), from = f.get("from"), to = f.get("to");
@@ -491,6 +642,19 @@
   });
   window.addEventListener("hashchange", () => { render(false); window.scrollTo(0, 0); });
 
-  rebuild(); compute(); buildScene(); render(true);
-  setInterval(() => { if (view.dataset.home && $("#hero")) { updateScene(false); liveDay(); } }, 60000); // keep the clock and scene current
+  rebuild(); compute(); buildScene(); render(true); stepFocus();
+  // Keep the sky and clock current, and turn the Today page over at midnight unless someone is typing.
+  function pulse() {
+    if (document.hidden) return;
+    if (view.dataset.home && $("#hero")) {
+      if (view.dataset.day !== clock().key && !/^(INPUT|SELECT)$/.test(document.activeElement.tagName)) return render(false);
+      liveDay();
+    }
+    updateScene(false);
+  }
+  setInterval(pulse, 60000);
+  document.addEventListener("visibilitychange", pulse);
+  // Clouds sit still once the page covers them: moving anything under frosted glass costs battery.
+  const settle = () => sceneEl.classList.toggle("still", window.scrollY > window.innerHeight * 0.4);
+  window.addEventListener("scroll", settle, { passive: true });
 })();
