@@ -85,10 +85,10 @@
         ["money", "First sale of the planner template kit"], // new milestones go last: saved ticks are stored by position
       ] },
     { id: "c2", name: "Camp 2", theme: "Ship and apply", from: "2027-04-01", to: "2027-06-30",
-      about: "Two real products go live: the anti-scrolling app and ProofReel. Applications go out every fortnight.",
+      about: "Two real products go live: the anti-scrolling app and Readapt. Applications go out every fortnight.",
       milestones: [
         ["money", "Anti-scrolling app live on the Play Store"],
-        ["money", "ProofReel takes payments and has 10 real users"],
+        ["money", "Readapt takes payments and has 10 real users"],
         ["money", "Rs 5,000 total earned online (stretch: Rs 15,000)"],
         ["career", "50 applications sent and two mock interviews done"],
         ["career", "Two hackathons entered"],
@@ -200,7 +200,7 @@
     "Argue for a view you disagree with.",
     "Describe your room so a listener can see it.",
     "What I would tell a first-year student.",
-    "Pitch ProofReel to a creator.",
+    "Pitch Readapt to a student who finds reading hard.",
     "An idea from a book that changed how I act.",
     "Explain recursion with an everyday example.",
     "The story of my hardest bug.",
@@ -539,7 +539,7 @@
       "Take that story and write an opening that is the opposite of its ending. Tell it aloud in two minutes and record it.",
     ],
     "storybrand": [
-      "Fill in the seven parts for ProofReel: a character who wants something, a problem, a guide, a plan, a call to action, the failure avoided, the success.",
+      "Fill in the seven parts for Readapt: a character who wants something, a problem, a guide, a plan, a call to action, the failure avoided, the success.",
       "Rewrite the top of one landing page so the customer is the hero and you are the guide. Read it aloud and cut every sentence about yourself that doesn't help them.",
     ],
     "pixar": [
@@ -644,7 +644,7 @@
       "Name the offer so the buyer and the result are in the name. Rewrite the sales page around it.",
     ],
     "spin": [
-      "Situation and problem questions: write five of each for a creator who might use ProofReel.",
+      "Situation and problem questions: write five of each for a student with ADHD or dyslexia who might use Readapt.",
       "Implication questions: for each problem, write a question that explores what it costs them.",
       "Need-payoff questions: write questions that let the buyer say the benefit in their own words.",
       "Use the four types in one real conversation this week. Listen more than you talk.",
@@ -731,13 +731,13 @@
       "Lesson 4. Fine-tune a small text model on a tiny dataset of your own. Write what surprised you.",
     ],
     "dlai": [
-      "Browse the catalogue and choose one short course that helps AgentCore or ProofReel directly. Do the first half.",
+      "Browse the catalogue and choose one short course that helps AgentCore or Readapt directly. Do the first half.",
       "Finish the course and run every notebook yourself.",
       "Apply one technique from the course to your own project.",
       "Write a 200-word note on what you applied and what changed. Post it.",
     ],
     "ddia": [
-      "Chapter 1. You will not finish this book in eight sessions; read chapters 1, 2, 3, 5 and 7. Today, write what reliable, scalable and maintainable would each mean for ProofReel.",
+      "Chapter 1. You will not finish this book in eight sessions; read chapters 1, 2, 3, 5 and 7. Today, write what reliable, scalable and maintainable would each mean for Readapt.",
       "Chapter 2. Relational or document model: which fits each of your projects, and why?",
       "Chapter 3, first half. Explain in five sentences how a log-structured store differs from a B-tree.",
       "Chapter 3, second half. Write the difference between a database built for transactions and one built for analytics.",
@@ -757,9 +757,9 @@
 
     /* business */
     "mom-test": [
-      "Write five questions about what a creator actually did last time, not what they say they would do.",
+      "Write five questions about what someone who finds reading hard actually did the last time they had a long text to read, not what they say they would do.",
       "List the three kinds of bad data from the book (compliments, fluff, ideas) and find one of each in a conversation you have already had.",
-      "Write what real commitment from a customer would look like for ProofReel: time, reputation or money.",
+      "Write what real commitment from a customer would look like for Readapt: time, reputation or money.",
       "Plan five conversations: who, where you will find them, your three questions. The next lab is those conversations.",
     ],
     "Talk to five possible customers": [
@@ -769,7 +769,7 @@
       "Write one page: what you learned, what surprised you, what you will change. Add everyone to the People page.",
     ],
     "lean-startup": [
-      "Write the riskiest assumption behind ProofReel as a statement that could turn out false.",
+      "Write the riskiest assumption behind Readapt as a statement that could turn out false.",
       "Design the smallest test of it: what you would build or fake, and for how long.",
       "Choose one number that shows real progress and one vanity number you will stop looking at.",
       "Run the build, measure, learn loop once on a small feature this week.",
@@ -784,14 +784,14 @@
     "startup-school": [
       "Find the lesson on getting and evaluating ideas. Score your three projects on how often the problem happens and how much it hurts.",
       "Find the lesson on talking to users. Compare it with The Mom Test and rewrite your interview questions.",
-      "Find the lesson on building an MVP. Write what you would cut from ProofReel if you had to launch in a week.",
+      "Find the lesson on building an MVP. Write what you would cut from Readapt if you had to launch in a week.",
       "Find the lesson on launching. Write a one-line description of each product that a stranger would understand.",
       "Find the lesson on pricing or business models. Write which model each of your products uses.",
       "Find the lesson on goals and metrics. Choose one weekly number for each live product.",
     ],
     "Unit economics and pricing for your products": [
       "For each product: price, payment fees, tools, and your time per sale. What is left?",
-      "For ProofReel: cost per script, average scripts per user, and the price that covers it with a margin.",
+      "For Readapt: cost per AI summary, average summaries per user, and the price that covers it with a margin.",
       "Look at how five similar products are priced. Where do you sit, and is that on purpose?",
       "Change one price or one plan based on these numbers, and note the reason in your decision journal.",
     ],
@@ -799,7 +799,7 @@
       "Answer the book's opening question for yourself: what do you believe about your field that few people around you agree with?",
       "Write the small market one of your products could own completely before growing.",
       "Thiel argues that distribution matters as much as product. Write how each of your products actually reaches people.",
-      "Run the book's seven questions on ProofReel. Mark the ones you can't answer yet.",
+      "Run the book's seven questions on Readapt. Mark the ones you can't answer yet.",
     ],
     "psych-money": [
       "Write your own money story: what your family and surroundings taught you about money, and one belief you want to examine.",
@@ -1091,7 +1091,7 @@
         "Write the value delivery for your first product: what happens in the ten minutes after someone pays?",
         "Work out break-even for one product: costs, price, units.",
         "Pick one idea from today's reading and change one thing in your product page because of it.",
-        "Write a one-page business sketch for ProofReel.",
+        "Write a one-page business sketch for Readapt.",
       ]),
       read("Talking to customers", "mom-test", 4),
       lab("Talking to customers", "Talk to five possible customers", 4),
@@ -1237,12 +1237,12 @@
 
   /* ---------- Money: the income ladder (your 20 ideas, in a realistic order for a student builder) ---------- */
   const LADDER = [
-    { n: 17, idea: "AI prompt packs", when: "January", how: "First product. Fast to make, and ProofReel already taught you what creators need." },
+    { n: 17, idea: "AI prompt packs", when: "January", how: "First product. Fast to make, and posting on your own channel already showed you what creators need." },
     { n: 1, idea: "Digital products", when: "All year", how: "The umbrella. Every sprint ends with something a stranger can buy." },
     { n: 9, idea: "Notion templates", when: "February", how: "Second product: this planner, packaged as a template kit anyone can use. A Notion version can follow if buyers ask for one." },
     { n: 2, idea: "YouTube channel", when: "Weekly, all year", how: "One video a week. Slow to pay, but it sells everything else." },
     { n: 10, idea: "Mobile apps", when: "February to April", how: "Ship the anti-scrolling app to the Play Store and test one way to charge." },
-    { n: 11, idea: "Micro SaaS", when: "April to June", how: "ProofReel: payments, a landing page, ten real users." },
+    { n: 11, idea: "Micro SaaS", when: "April to June", how: "Readapt: payments, a landing page, ten real users." },
     { n: 8, idea: "Website templates", when: "June to July", how: "Turn your own portfolio or landing page into a template." },
     { n: 12, idea: "Blog + SEO", when: "Fridays from February", how: "One useful post every month on what you are building. Compounds slowly." },
     { n: 3, idea: "Affiliate marketing", when: "Fridays from Q2", how: "Only for tools you actually use, always disclosed." },
@@ -1262,9 +1262,9 @@
   // Product sprints fill the Monday, Tuesday and Saturday money blocks (156 in a year).
   const SPRINTS = [
     { name: "Setup", n: 3, steps: [
-      ["Money ledger and idea inventory", "Open a sheet with three tabs: income (date, source, amount), costs, ideas. List everything you have already built (AgentCore, the anti-scrolling app, ProofReel, the channel) and one thing from each that a stranger might pay for."],
+      ["Money ledger and idea inventory", "Open a sheet with three tabs: income (date, source, amount), costs, ideas. List everything you have already built (AgentCore, the anti-scrolling app, Readapt, the channel) and one thing from each that a stranger might pay for."],
       ["Pick where you will sell", "Compare Gumroad, Lemon Squeezy, Topmate and Instamojo: fees, and whether payouts reach an Indian bank account today. Read their current terms yourself, pick one, create the account."],
-      ["Pick the first buyer", "Write one paragraph: who buys your first product, what they are stuck on, where they spend time online. For a prompt pack the obvious buyer is a short-form creator; ProofReel already taught you their problems."],
+      ["Pick the first buyer", "Write one paragraph: who buys your first product, what they are stuck on, where they spend time online. For a prompt pack the obvious buyer is a short-form creator; you post yourself, so start from your own problems."],
     ] },
     { name: "Prompt pack", idea: 17, n: 10, steps: [
       ["Prompt pack: choose the job", "Pick one narrow job, for example reel scripts for a single niche. List ten outputs a buyer wants from it. Look at five prompt packs already on sale; note the price and what is weak."],
@@ -1311,33 +1311,33 @@
       ["App release: run the pricing test", "Switch on the paid part for new users for two weeks. Count installs, people who saw the price and people who paid. Decide from the numbers."],
       ["App release: review", "Installs, rating, people still using it after a week, rupees earned. Write three lessons. The app is now a line on your resume with a public link."],
     ] },
-    { name: "ProofReel as a micro SaaS", idea: 11, n: 26, blurb: "Landing page, payments, onboarding, ten real users, weekly fixes from what they tell you.", steps: [
-      ["ProofReel: one user, one job", "Write one sentence: who it is for and the one job it does for them. Everything in this sprint is judged against that sentence. Note which features don't serve it; they wait."],
-      ["ProofReel: audit it as a stranger", "Sign up with a fresh email and go from the landing page to a finished script. List every break, slow step and unclear word. Mark the three that would make a stranger leave."],
-      ["ProofReel: what one script costs you", "Work out what one generated script costs you in model and hosting fees. You will set the free limit and the price so that a paying user always brings in more than they cost."],
-      ["ProofReel: free and paid plans", "Decide the free tier (enough to see it work) and one paid plan: one price, monthly. Write what the paid plan adds in a single line."],
-      ["ProofReel: landing page draft", "A headline with the outcome, a demo, three benefits, the price, and five honest questions with answers. Use the exact words creators used in your audience conversations."],
-      ["ProofReel: record the demo", "A 60-second screen recording from blank input to finished script, with your voice. Put it at the top of the landing page."],
-      ["ProofReel: accounts and limits", "Make sure sign-up, log-in and the free limit work, and that the limit can't be reset by refreshing or logging out. Show users how many free scripts they have left."],
-      ["ProofReel: choose how to take payment", "Compare a payment gateway with a merchant-of-record service, which handles tax and invoices for you. Read each one's current terms for sellers in India, its fees and its payout time. Pick one and start the account checks; they can take days."],
-      ["ProofReel: payments in test mode", "Wire up checkout in the provider's test mode. Test the full path: pay, account upgraded, receipt sent, cancel, account downgraded. Test a failed payment too."],
-      ["ProofReel: the boring pages", "Terms, privacy policy and refund policy, short and true. Say what you store and for how long. Add a contact email that you actually read."],
-      ["ProofReel: first script in two minutes", "Rework onboarding so a new user gets a useful script within two minutes: sample inputs, one clear button, no empty screen."],
-      ["ProofReel: count three things", "Track sign-ups, first script made, and paid. Nothing else yet. Put the three numbers where you will see them every Monday."],
-      ["ProofReel: invite ten creators", "Invite ten creators by hand, one message each, from your People page and your audience conversations. Offer free access in exchange for 15 minutes of feedback."],
-      ["ProofReel: watch three people use it", "Sit on a call with three of them while they share their screen. Say nothing and take notes. Where they pause is where the product is unclear."],
-      ["ProofReel: fix the top three blockers", "Fix the three things that stopped people in those sessions. Tell all ten what changed."],
-      ["ProofReel: switch on real payments", "Go live. Buy your own paid plan once with a real payment and cancel it, so you see exactly what a customer sees."],
-      ["ProofReel: launch", "A newsletter issue, one video showing a script going from idea to finished reel, and three posts. Send people to the landing page, not straight into the app."],
-      ["ProofReel: first ten users, by hand", "Message each new user personally within a day. Ask what they were trying to do and whether it worked. Log the answers."],
-      ["ProofReel: weekly fix one", "Pick the single most repeated request or complaint from this week and ship it. Post what you shipped and who asked for it."],
-      ["ProofReel: why people didn't pay", "Talk to three people who used the free tier and stopped. Ask what they expected and what would have made it worth paying for. Don't argue; write it down."],
-      ["ProofReel: weekly fix two", "Ship the next most repeated request. If nothing repeats, improve the quality of the scripts themselves: test ten inputs and fix the weakest output."],
-      ["ProofReel: who came back", "List who used it again in their second week and who didn't. Message two people from each group. The ones who return tell you what the product is."],
-      ["ProofReel: one way it spreads", "Add one honest way for the product to spread: a share link for finished scripts, or an invite that gives both people extra free scripts. Keep it optional."],
-      ["ProofReel: weekly fix three", "Ship one more fix from user feedback. Then remove one feature nobody has used; less to maintain is a feature too."],
-      ["ProofReel: keep it standing", "Add error logging, a daily backup and an alert if the site goes down. Write a one-page note: what to do when it breaks."],
-      ["ProofReel: review", "Users, paying users, monthly income, monthly cost. Decide: keep building, hold it steady, or pause it. Ten real users is the milestone; anything beyond that is a bonus."],
+    { name: "Readapt as a micro SaaS", idea: 11, n: 26, blurb: "Landing page, payments, onboarding, ten real users, weekly fixes from what they tell you.", steps: [
+      ["Readapt: one user, one job", "Write one sentence: who it is for and the one job it does for them, for example helping a student with ADHD get through a long article. Everything in this sprint is judged against that sentence. Note which features don't serve it; they wait."],
+      ["Readapt: audit it as a stranger", "Sign up with a fresh email and go from the landing page, through the quiz, to a page of adapted text. List every break, slow step and unclear word. Mark the three that would make a stranger leave."],
+      ["Readapt: what one reader costs you", "Work out what one AI summary costs you in model fees, and what hosting costs a month. You will set the free limit and the price so that a paying user always brings in more than they cost."],
+      ["Readapt: free and paid plans", "Decide the free tier (enough to see it work) and one paid plan: one price, monthly. Write what the paid plan adds in a single line."],
+      ["Readapt: landing page draft", "A headline with the outcome, a before-and-after of the same paragraph, three benefits, the price, and five honest questions with answers. Use the exact words readers used in your conversations. Promise easier reading, never a treatment or a diagnosis."],
+      ["Readapt: record the demo", "A 60-second screen recording from a wall of text to an adapted page being read aloud, with your voice and captions. Put it at the top of the landing page."],
+      ["Readapt: accounts and limits", "Make sure sign-up, log-in and the free limit work, and that the limit can't be reset by refreshing or logging out. Show users how much of the free plan they have left."],
+      ["Readapt: choose how to take payment", "The code already uses Razorpay. Read its current terms, fees and payout time, then compare one merchant-of-record service, which handles tax and invoices for you. Pick one and start the account checks; they can take days."],
+      ["Readapt: payments in test mode", "Run checkout in the provider's test mode. Test the full path: pay, account upgraded, receipt sent, cancel, account downgraded. Test a failed payment too."],
+      ["Readapt: the boring pages", "Terms, privacy policy and refund policy, short and true. Say what you store and for how long, including quiz answers and the text people paste. Add a contact email that you actually read."],
+      ["Readapt: first easy read in two minutes", "Rework onboarding so a new user is reading adapted text within two minutes: a sample article, one clear button, no empty screen. The full quiz can come after."],
+      ["Readapt: count three things", "Track sign-ups, first text adapted, and paid. Nothing else yet. Put the three numbers where you will see them every Monday."],
+      ["Readapt: invite ten readers", "Invite ten adults who find reading hard, one message each, from your People page, your conversations and your college. Offer free access in exchange for 15 minutes of feedback. Never write down anyone's condition."],
+      ["Readapt: watch three people use it", "Sit on a call with three of them while they share their screen and read something they really need to read. Say nothing and take notes. Where they pause is where the product is unclear."],
+      ["Readapt: fix the top three blockers", "Fix the three things that stopped people in those sessions. Tell all ten what changed."],
+      ["Readapt: switch on real payments", "Go live. Buy your own paid plan once with a real payment and cancel it, so you see exactly what a customer sees."],
+      ["Readapt: launch", "A newsletter issue, one video showing a hard page turning into an easy one, and three posts. Send people to the landing page, not straight into the app."],
+      ["Readapt: first ten users, by hand", "Message each new user personally within a day. Ask what they were trying to read and whether it got easier. Log the answers."],
+      ["Readapt: weekly fix one", "Pick the single most repeated request or complaint from this week and ship it. Post what you shipped, and thank the person who asked without naming them."],
+      ["Readapt: why people didn't pay", "Talk to three people who used the free tier and stopped. Ask what they expected and what would have made it worth paying for. Don't argue; write it down."],
+      ["Readapt: weekly fix two", "Ship the next most repeated request. If nothing repeats, improve the reading itself: adapt ten different texts and fix the one that comes out worst."],
+      ["Readapt: who came back", "List who used it again in their second week and who didn't. Message two people from each group. The ones who return tell you what the product is."],
+      ["Readapt: one way it spreads", "Add one honest way for the product to spread: a link that shares a reading setup, or an invite that gives both people extra free use. Keep it optional, and never show that someone uses it."],
+      ["Readapt: weekly fix three", "Ship one more fix from user feedback. Then remove one feature nobody has used; less to maintain is a feature too."],
+      ["Readapt: keep it standing", "Add error logging, a daily backup and an alert if the site goes down. Write a one-page note: what to do when it breaks."],
+      ["Readapt: review", "Users, paying users, monthly income, monthly cost. Decide: keep building, hold it steady, or pause it. Ten real users is the milestone; anything beyond that is a bonus."],
     ] },
     { name: "Mid-year money review", n: 6, blurb: "Close the half-year ledger. Rank everything by rupees per hour. Double down on one, stop one.", steps: [
       ["Mid-year review: close the ledger", "Bring the money ledger up to date for January to June: income by product, costs, and your best estimate of hours spent on each."],
@@ -1473,7 +1473,7 @@
   ];
   const YT_IDEAS = [
     "Idea source this quarter: what you are building right now. Show the prompt pack, the template or the app being made.",
-    "Idea source this quarter: questions. Take the topic from a comment, an app tester or a ProofReel user.",
+    "Idea source this quarter: questions. Take the topic from a comment, an app tester or a Readapt user.",
     "Idea source this quarter: teaching. Each video is one lesson a viewer could follow; these feed the mini-course.",
     "Idea source this quarter: results. Real numbers, what worked, what failed, what you would do differently.",
   ];
@@ -1498,7 +1498,7 @@
 
   // Audience and distribution fills Friday.
   const DIST_START = [
-    ["One page that lists everything you make", "Make a single link page (a free link-in-bio page now; your own site later) with the channel, the app, ProofReel and one line about you. Put it in every bio."],
+    ["One page that lists everything you make", "Make a single link page (a free link-in-bio page now; your own site later) with the channel, the app, Readapt and one line about you. Put it in every bio."],
     ["Start a free newsletter", "Pick a tool (Substack, beehiiv or Kit), name the newsletter, and write the welcome line: who it is for and what they get. Free for now; a paid tier is an October question."],
     ["First ten subscribers, by hand", "Ask ten people who would care, directly. Add the signup link to your link page and your video descriptions."],
     ["Send issue 1", "Five short paragraphs: what you built this month, one thing you learned, one link. Send it even if only ten people get it."],
@@ -1509,8 +1509,8 @@
     "the planner you use to run a 365-day plan",
     "what it takes to get a first Android app through Play's closed test",
     "building an anti-scrolling app, and what worked on you",
-    "what one AI-written script really costs to produce",
-    "what ten creators told you they want from a script tool",
+    "what one AI summary really costs to run",
+    "what ten readers with ADHD or dyslexia told you about reading online",
     "half-year numbers from a student's side projects",
     "turning your own portfolio into a template",
     "four small experiments and what each one earned",
@@ -1551,7 +1551,7 @@
     ["CS fundamentals: OOP", "Classes, inheritance, polymorphism, with one small example you write yourself."],
     ["Application batch 2", "Ten more, this time small startups: reach the founder or an engineer directly as well as the careers page. Update the sheet. Follow up on batch 1."],
     ["CS fundamentals: databases and SQL", "Start the SQL 50 plan on LeetCode; do the first ten.", "sql50"],
-    ["Project write-up 2: ProofReel", "Problem, approach, result, numbers if you have them."],
+    ["Project write-up 2: Readapt", "Problem, approach, result, numbers if you have them."],
     ["CS fundamentals: operating systems", "Processes, threads, memory, deadlock: one page of notes in your own words."],
     ["Application batch 3", "Ten more, plus follow-ups. Focus on companies whose people you have met at events, and say where you met."],
     ["Open source: first pull request", "Find a 'good first issue' in a tool you use. A docs fix counts."],
