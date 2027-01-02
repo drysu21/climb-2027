@@ -129,7 +129,7 @@
   <path class="s-g1" d="M-400 700V548C-200 528 60 552 330 540S700 556 880 540 1350 528 1600 548V700Z"/>
   ${trees}
   <path class="s-g2" d="M-400 700V584C-150 572 150 592 420 580S820 594 1000 580 1400 572 1600 586V700Z"/>
-  <g transform="translate(448 550)"><path d="M-15 0 0-21 15 0Z" fill="#ff8f7a"/><path d="M-4 0 0-8 4 0Z" fill="#7a3b4d"/></g>
+  <g transform="translate(448 550)"><path d="M-15 0 0-21 15 0Z" fill="#ff8f7a"/><path d="M-4 0 0-8 4 0Z" fill="#7a4a36"/></g>
   <path id="route" class="route" d="M470 546C500 530 540 536 528 506S478 478 512 456 566 452 548 420 506 396 540 372 582 366 566 336 540 306 568 286 598 272 586 240 574 202 590 174 598 150 600 132"/>
   <path id="climbed" class="climbed" d="M470 546C500 530 540 536 528 506S478 478 512 456 566 452 548 420 506 396 540 372 582 366 566 336 540 306 568 286 598 272 586 240 574 202 590 174 598 150 600 132"/>
   <g id="camps"></g>
@@ -517,7 +517,7 @@
       const cells = days.map((d) => {
         const p = stats.perDay[d.date], f = p.done / p.total;
         const cls = ["cell", d.paused ? "paused" : "", d.marks.length && !d.paused ? "marked" : "", f === 1 ? "full" : "", !now.before && d.date === now.key ? "today" : ""].join(" ");
-        return `<a class="${cls}" href="#/day/${d.date}" style="${f ? `background-color:rgba(47,181,150,${(0.2 + f * 0.8).toFixed(2)})` : ""}" aria-label="${dateLabel(d)}, ${p.done} of ${p.total} done">${d.dom}</a>`;
+        return `<a class="${cls}" href="#/day/${d.date}" style="${f ? `background-color:rgba(47,143,107,${(0.2 + f * 0.8).toFixed(2)})` : ""}" aria-label="${dateLabel(d)}, ${p.done} of ${p.total} done">${d.dom}</a>`;
       }).join("");
       return `<div class="month"><h3>${name}</h3><div class="grid7">${["M", "T", "W", "T", "F", "S", "S"].map((w) => `<span class="wd">${w}</span>`).join("")}${"<span></span>".repeat(lead)}${cells}</div></div>`;
     }).join("");
@@ -526,7 +526,7 @@
     view.innerHTML = `<div class="page">
 <header><h1>The year</h1><p class="lede">${stats.daysFull} of ${Y.total} days fully ticked. Tap any day to open its page.</p></header>
 <section class="glass block"><div class="months">${months}</div>
-  <div class="key"><span><i style="background:rgba(47,181,150,.45)"></i>partly done</span><span><i style="background:rgb(47,181,150)"></i>all done</span><span><i class="cell paused"></i>exam or light day</span><span><i style="box-shadow:inset 0 -3px 0 #d2478a"></i>calendar note</span></div></section>
+  <div class="key"><span><i style="background:rgba(47,143,107,.45)"></i>partly done</span><span><i style="background:rgb(47,143,107)"></i>all done</span><span><i class="cell paused"></i>exam or light day</span><span><i style="box-shadow:inset 0 -3px 0 var(--flame)"></i>calendar note</span></div></section>
 <section class="glass block"><h2>What lands when</h2><p class="muted">Camps, plan projects, targets, challenges, dreams and calendar dates, gathered from the rest of the planner.</p>${D.monthsBoard()}</section>
 <section class="glass block"><h2>The year in pixels</h2>
   <p class="muted" id="pxread" role="status">${Object.keys(store.moods).length ? "One colour a day, from the evening review. Tap a pixel to read it." : "One colour a day. Pick how the day went in the evening review and it lands here."}</p>

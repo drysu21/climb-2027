@@ -122,14 +122,14 @@
     return plain(a).replace(/\d*\.?\d+/g, (n) => { const x = +n, y = +to[i++]; return String(Math.round((x + (y - x) * t) * 1000) / 1000); });
   }
   // Ink for text on open sky: whichever of dark or white reads better over the part of the sky the text covers.
-  const DARK = "#14113a", LIGHT = "#ffffff";
+  const DARK = "#18211c", LIGHT = "#ffffff";
   const lum = (c) => { const f = c.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * f[0] + 0.7152 * f[1] + 0.0722 * f[2]; };
   function ink(sky) {
     const st = [...plain(sky).matchAll(/rgba\(([^)]+)\) ([\d.]+)%/g)].map((m) => ({ c: m[1].split(",").map(Number), y: +m[2] }));
     const at = (y) => { let i = 0; while (i < st.length - 2 && y > st[i + 1].y) i++; const a = st[i], b = st[i + 1], t = (y - a.y) / (b.y - a.y); return [0, 1, 2].map((j) => a.c[j] + (b.c[j] - a.c[j]) * t); };
     const ls = [5, 15, 25, 35, 42].map((y) => lum(at(y)));
-    const dark = (Math.min(...ls) + 0.05) / (lum([20, 17, 58]) + 0.05), light = 1.05 / (Math.max(...ls) + 0.05);
-    return dark > light ? { color: DARK, glow: "rgba(255, 255, 255, .55)", ratio: dark } : { color: LIGHT, glow: "rgba(20, 17, 58, .5)", ratio: light };
+    const dark = (Math.min(...ls) + 0.05) / (lum([24, 33, 28]) + 0.05), light = 1.05 / (Math.max(...ls) + 0.05);
+    return dark > light ? { color: DARK, glow: "rgba(255, 255, 255, .55)", ratio: dark } : { color: LIGHT, glow: "rgba(13, 22, 18, .5)", ratio: light };
   }
   // Sun 6:00 to 18:30 across the whole sky; moon 18:30 to 6:00 on the right, clear of the greeting.
   function orb(min) {
